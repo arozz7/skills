@@ -28,6 +28,7 @@ Skills are activated automatically by Claude Code based on context. Invoke with 
 | `/tz-skills:ui-design` | Design or restyle a desktop-app screen or component to the UI guidelines |
 | `/tz-skills:ui-library-picker` | Pick one UI library or widget answer from the UI library policy |
 | `/tz-skills:ui-review` | Read-only review of a screen, component or stylesheet against the UI guidelines |
+| `/tz-skills:knowledge-wiki` | Persistent, security-first project knowledge wiki maintained by the agent; harness-independent ([details](skills/knowledge-wiki/README.md)) |
 
 ## Commands (Slash Commands)
 
@@ -89,7 +90,9 @@ tz-skills/
 │   ├── security-auditor/
 │   ├── ui-design/
 │   ├── ui-library-picker/
-│   └── ui-review/
+│   ├── ui-review/
+│   └── knowledge-wiki/      # SKILL.md, SECURITY.md, references/, templates/, scripts/, tests/
+├── aiChangeLog/             # Per-phase change records
 ├── rules/                   # Source rules (for Antigravity/Gemini agents)
 └── CLAUDE.md                # Global always-on standards
 ```
