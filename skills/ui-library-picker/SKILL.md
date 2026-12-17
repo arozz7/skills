@@ -1,6 +1,11 @@
 ---
 name: ui-library-picker
-description: Use whenever a task adds, replaces or hand-builds a UI widget or dependency in an app: "add a toast", dialog, modal, menu, dropdown, tooltip, tabs, popover, drawer, command palette, animated number, icons, "add a dependency", "which library for". Invoke it before searching the code or writing any of it; it gives one answer from the user's UI library policy.
+description: >-
+  Use whenever a task adds, replaces or hand-builds a UI widget or dependency in an app:
+  "add a toast", dialog, modal, menu, dropdown, tooltip, tabs, popover, drawer, command
+  palette, animated number, icons, "add a dependency", "which library for". Invoke it
+  before searching the code or writing any of it; it gives one answer from the user's
+  UI library policy.
 last-reviewed: "2026-12-17"
 guidelines: v0.4
 ---
