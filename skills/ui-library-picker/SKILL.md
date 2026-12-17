@@ -1,8 +1,8 @@
 ---
 name: ui-library-picker
 description: Use whenever a task adds, replaces or hand-builds a UI widget or dependency in an app: "add a toast", dialog, modal, menu, dropdown, tooltip, tabs, popover, drawer, command palette, animated number, icons, "add a dependency", "which library for". Invoke it before searching the code or writing any of it; it gives one answer from the user's UI library policy.
-last-reviewed: "2026-11-21"
-guidelines: v0.3
+last-reviewed: "2026-12-17"
+guidelines: v0.4
 ---
 # ui-library-picker
 
@@ -23,7 +23,7 @@ Pick the right piece for a UI task from the user's short library policy. **Decis
 | Command palette | **cmdk**, opt-in | only with many commands (about 15 or more, inferred; 8 is well below), React 18 or later, the app wires its own shortcut; otherwise a toolbar and the shortcut sheet |
 | Drawer or bottom sheet | **Vaul**, opt-in, rarely | touch-style; **for a desktop app answer with a side panel** (an overlay panel in narrow windows) built on the app's existing primitives and layout, no library |
 | Animated number | **NumberFlow**, only where a changing number matters | respects reduced motion by default; no non-Latin digits or right-to-left |
-| Icons | **lucide** (the target set for every app) | in an app still on another set (for example Radix icons), a new icon **uses lucide**; say that two sets will coexist until the app migrates, match size (16 px in controls) and stroke weight, avoid mixing both in one toolbar where you can, and note the migration for the app's retrofit; never a third set |
+| Icons | the set the app's `DESIGN.md` chose; **lucide** if none is recorded | one set per app: a new icon comes from the set the app already uses, matching size (16 px in controls) and stroke weight; propose a different set only as a recorded choice, never add a second one alongside |
 | Marketing effects (animated gradients, hero effects) | **none** | decline; offer purposeful motion within the guidelines instead |
 | Long lists (1,000 or more rows) | virtualise (the app's existing virtual list, for example Virtuoso) | do not render everything |
 
