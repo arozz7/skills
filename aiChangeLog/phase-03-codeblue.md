@@ -92,3 +92,9 @@ Not implemented (listed under "Planned" in SKILL.md): call-edge parsing for Go/R
 ## Phase 3h — minimap fixes
 - Bug: `body.empty` (set by Tests and by empty views) was never cleared, so the minimap and zoom controls stayed hidden in every later view. `draw()` now clears it.
 - Minimap fits the cards' bounding box (`miniXform`, shared by drawing and click-to-jump) instead of the padded layout width, hides itself when a view has no cards, and moves left of an open inspector, walk or builder panel. Test added (49 pass).
+
+## Phase 3i — state machines, tree review
+- New `lib/statemachine.mjs` (`extractEnums`, `findTransitions`, `detectStateMachines`), run from `enrichBlueprint`: enums become `fsm`/`state` nodes with `transition` edges (label = enclosing function, up to 3 source locations); idempotent on rebuild; test files skipped; ranked so state-named enums come first and non-state enums (value mappings) are dropped. `overlay.stateMachines` authored machines (`mergeOverlay` now carries the field). Terminal comes from the state name only (inferred machines can miss transitions).
+- State view rewritten: layered diagram, ▶ initial / ■ terminal, labelled arrows (`edgeMid`, `.elabel`), machine picker under STATE MACHINES in the left list, digest section "State machines".
+- Tree view reviewed: no longer capped at the 60 busiest files (400 files, "show more" lifts it), every directory a block labelled with file count and % tested, files sorted by name, blocks never narrower than their label, root shown as "(root)".
+- Tests: new `tests/statemachine.test.mjs` (6) — 55 tests pass.

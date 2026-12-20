@@ -57,3 +57,4 @@
 - **Component ids** are `comp:<repo>/<dir>` (root dir is `comp:<repo>/.`).
 - **Structure:** `communities` `[{id,name,size,cohesion,top[],files}]` and `node.community` (id) on files and symbols; `godNodes` `[{id,degree}]` (most connected non-test files); `surprising` `[{from,to,why}]`.
 - **Stories:** ids starting `auto-` are regenerated on every build (`auto-tour`, `auto-recent`, `auto-security`, `auto-structure`, `auto-since-last`).
+- **State machines:** `stateMachines` `[{id,name,file,repo,authored,states:[{name,initial,terminal,in,out,entry}],transitions:[{from,to,count,label,locs[]}]}]`. Nodes `fsm` (machine) and `state` (`machine`, `initial`, `terminal`), edges `defines` (machine to state) and `transition` (state to state, `label` = the function that makes the change, `locs` = up to 3 file/line sites, `inferred`). Rebuilds replace them; they never duplicate.

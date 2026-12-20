@@ -90,3 +90,5 @@ body.building #stage{right:330px}
 body.noanim .link.hi{animation:none;stroke-dasharray:none}
 
 body:has(#side.open) #mini,body:has(#walk.on) #mini{right:354px} body:has(#builder.on) #mini{right:344px} #mini{transition:right .18s}
+
+.elabel{fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;pointer-events:none;opacity:.9}

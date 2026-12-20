@@ -56,7 +56,7 @@ function viewModel() {
   else if (v === 'workflow') m = workflowModel(scope);
   else if (v === 'sequence') m = sequenceModel(scope);
   else if (v === 'dataflow') m = dataflowModel();
-  else if (v === 'state') m = stateModel();
+  else if (v === 'state') m = stateModel(scope);
   else if (v === 'timeline') m = timelineModel(scope);
   else if (v === 'changes') m = changesModel(scope);
   else if (v === 'waterfall') m = waterfallModel(scope);
@@ -142,12 +142,19 @@ function erdModel(scope) {
   return { kind: 'erd', layout: placeColumns(groups, true, 6), edges: edgesAmong(set, new Set(['fk'])), title: 'Entity relationships', empty: !tables.length && 'No tables found. SQL / Prisma / JPA / Oracle DDL files create them.', note: c.cut ? 'Showing 60 of ' + tables.length + ' tables; scope to a table or repository.' : '' };
 }
 
+// Directory tree: every directory of the scope as a labelled block, files listed by name.
+// Structure matters more than importance here, so the cap is generous (400 files) and "show more" lifts it.
 function treeModel(scope) {
   const comp = scope && scope.kind === 'comp' ? scope : null;
-  let files = BP.nodes.filter(n => n.kind === 'file' && (!comp || n.comp === comp.id) && (!scope || scope.kind !== 'repo' || repoOf(n) === scope.label));
-  const c = capNodes(files, 300); const by = {};
-  c.nodes.forEach(f => { const d = f.id.split('/').slice(1, -1).join('/') || '.'; (by[d] = by[d] || []).push(f); });
-  return { kind: 'cards', layout: packBlocks(Object.keys(by).sort().map(k => ({ label: k, nodes: by[k] })), { small: true }), edges: [], title: 'Directory tree', note: c.cut ? 'Showing the busiest ' + c.nodes.length + ' of ' + files.length + ' files.' : '' };
+  const files = BP.nodes.filter(n => n.kind === 'file' && (!comp || n.comp === comp.id) && (!scope || scope.kind !== 'repo' || repoOf(n) === scope.label));
+  const cap = 400 + S.extra * 3, cut = Math.max(0, files.length - cap);
+  const shown = cut ? files.slice().sort((a, b) => degree(b.id) - degree(a.id)).slice(0, cap) : files;
+  if (cut) CUT = Math.max(CUT, cut);
+  const by = {};
+  shown.forEach(f => { const d = f.id.split('/').slice(1, -1).join('/') || '.'; (by[d] = by[d] || []).push(f); });
+  const tested = fs => { const src = fs.filter(f => f.facts && ['direct', 'indirect', 'untested'].includes(f.facts.testStatus)); return src.length ? Math.round(100 * src.filter(f => f.facts.testStatus !== 'untested').length / src.length) : null; };
+  const groups = Object.keys(by).sort().map(k => { const pct = tested(by[k]); return { label: (k === '.' ? '(root)' : k) + ' \u00b7 ' + by[k].length + (by[k].length === 1 ? ' file' : ' files') + (pct == null ? '' : ' \u00b7 ' + pct + '% tested'), nodes: by[k].sort((a, b) => String(a.label).localeCompare(b.label)) }; });
+  return { kind: 'cards', layout: packBlocks(groups, { small: true }), edges: [], title: 'Directory tree' + (comp ? ': ' + comp.label : ''), note: (cut ? 'Showing the ' + shown.length + ' most connected of ' + files.length + ' files. ' : files.length + ' files in ' + groups.length + ' directories. ') + 'Cards are coloured by test status; double-click to open a file in its module.' };
 }
 
 function workflowModel(scope) {
@@ -185,11 +192,18 @@ function dataflowModel() {
   return { kind: 'cards', layout: placeColumns(groups, true, 14), edges, title: 'Data flow' };
 }
 
-function stateModel() {
-  const syms = BP.nodes.filter(n => n.kind === 'sym' && /state|status|phase|stage/i.test(n.label)).slice(0, 80);
-  if (!syms.length) return { empty: 'No *State / *Status types found. Author a state diagram in overlay.json (type "state").' };
-  const by = {}; syms.forEach(s => (by[(fileOf(s) || {}).label || '?'] = by[(fileOf(s) || {}).label || '?'] || []).push(s));
-  return { kind: 'cards', layout: placeColumns(Object.keys(by).map(k => ({ label: k, nodes: by[k] })), true), edges: [], title: 'Lifecycle states (inferred)' };
+// State machine: states as cards (initial and terminal marked), one labelled arrow per transition.
+function stateModel(scope) {
+  const ms = BP.nodes.filter(n => n.kind === 'fsm');
+  if (!ms.length) return { empty: 'No state machines found. CodeBlue detects enums named *State / *Status / *Phase / *Stage with transitions in the code (Rust, TypeScript, Python, Java, Kotlin, C#). Author one in overlay.json (stateMachines) for flows it cannot see.' };
+  const m = scope && scope.kind === 'fsm' ? scope : scope && scope.kind === 'state' && byId(scope.machine) || ms[0];
+  const states = outE(m.id).filter(e => e.kind === 'defines').map(e => byId(e.to)).filter(Boolean);
+  const set = new Set(states.map(s => s.id));
+  const edges = edgesAmong(set, new Set(['transition']));
+  const authored = /authored/.test(m.summary || '');
+  const others = ms.length > 1 ? ' ' + (ms.length - 1) + ' other machine' + (ms.length > 2 ? 's' : '') + ': pick one under STATE MACHINES in the left list.' : '';
+  const how = authored ? ' Authored in overlay.json.' : ' Inferred from code (assignments, match/case arms, transition tables); dynamic or config-driven changes are not visible.';
+  return { kind: 'cards', layout: layeredLayout(states, edges), edges, title: 'State machine: ' + m.label, note: (edges.length ? '' : 'No transitions were found between these states. ') + 'Initial states are marked \u25B6, terminal states \u25A0.' + how + others, scopeId: m.id };
 }
 
 function timelineModel(scope) {

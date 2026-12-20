@@ -33,6 +33,7 @@ export function mergeOverlay(bp, ov) {
   bp.overlay.summaries = ov.summaries || {};
   bp.overlay.diagrams = ov.diagrams || [];
   bp.overlay.stories = ov.stories || [];
+  bp.overlay.stateMachines = ov.stateMachines || [];
   const byId = new Map(bp.nodes.map(n => [n.id, n]));
   for (const [id, text] of Object.entries(ov.summaries || {})) {
     const n = byId.get(id);

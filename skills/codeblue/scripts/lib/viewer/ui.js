@@ -143,7 +143,7 @@ function buildNav(filter = '') {
   const K = k => BP.nodes.filter(n => n.kind === k);
   sect('REPOSITORIES', K('repo'), true); sect('COMPONENTS', K('comp').sort((a, b) => degree(b.id) - degree(a.id)), true, n => n.label);
   sect('ENTRY POINTS', K('route'), false); sect('DATABASE ASSETS', K('table'), false, n => (n.isView ? '\u25a4 ' : '') + n.label);
-  sect('SCHEDULED JOBS', [...K('folder'), ...K('job')], false); sect('DATA SOURCES', K('ds'), false);
+  sect('STATE MACHINES', K('fsm'), false); sect('SCHEDULED JOBS', [...K('folder'), ...K('job')], false); sect('DATA SOURCES', K('ds'), false);
   sect('TOPICS & QUEUES', K('topic'), false); sect('EXTERNAL SERVICES', K('ext'), false); sect('PACKAGES', K('pkg').sort((a, b) => degree(b.id) - degree(a.id)), false);
   const st = BP.overlay.stories; if (st.length && !f) { const d = el('details'); d.open = true; d.innerHTML = '<summary>STORIES<span class="cnt">' + st.length + '</span></summary>'; st.forEach(s => { const it = el('div', 'navitem', '<i style="background:#bb9af7"></i>' + esc(s.title) + (s.auto ? ' <small>auto</small>' : '')); it.onclick = () => playStory(s.id); d.appendChild(it); }); nav.appendChild(d); }
 }

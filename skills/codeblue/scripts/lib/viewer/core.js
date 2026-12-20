@@ -3,9 +3,9 @@ const BP = __DATA__;
 const KIND = {
   repo: ['#bb9af7', 'Repository'], comp: ['#7aa2f7', 'Component'], file: ['#7dcfff', 'File'], sym: ['#9ece6a', 'Symbol'], route: ['#e0af68', 'Entry point'],
   table: ['#f7768e', 'Table'], topic: ['#ff9e64', 'Topic / queue'], ext: ['#8a8f99', 'External system'], pkg: ['#2ac3de', 'Package'], session: ['#b4f9f8', 'Work session'],
-  commit: ['#9a9fa8', 'Commit'], job: ['#e0af68', 'Scheduled job'], folder: ['#ff9e64', 'Job folder'], sched: ['#bb9af7', 'Scheduler'], ds: ['#f7768e', 'Data source'],
+  commit: ['#9a9fa8', 'Commit'], job: ['#e0af68', 'Scheduled job'], folder: ['#ff9e64', 'Job folder'], sched: ['#bb9af7', 'Scheduler'], ds: ['#f7768e', 'Data source'], fsm: ['#bb9af7', 'State machine'], state: ['#7dcfff', 'State'],
 };
-const EDGE = { import: '#a3aab6', call: '#6f86b3', http: '#e0af68', reads: '#7dcfff', writes: '#f7768e', cond: '#bb9af7', runs: '#9ece6a', fk: '#ff9e64', uses: '#8a8f99', defines: '#5c616b', touched: '#b4f9f8', contains: '#4e535c', triggers: '#ff9e64', references: '#a3aab6', inherits: '#9d7cd8' };
+const EDGE = { import: '#a3aab6', call: '#6f86b3', http: '#e0af68', reads: '#7dcfff', writes: '#f7768e', cond: '#bb9af7', runs: '#9ece6a', fk: '#ff9e64', uses: '#8a8f99', defines: '#5c616b', touched: '#b4f9f8', contains: '#4e535c', transition: '#c0caf5', triggers: '#ff9e64', references: '#a3aab6', inherits: '#9d7cd8' };
 const LAYERS = ['ui', 'api', 'domain', 'integration', 'data', 'shared', 'infra'];
 const color = n => (KIND[n.kind] || ['#8a8f99'])[0];
 
@@ -32,7 +32,7 @@ const VIEWS = [
   ['architecture', 'Architecture', 'Components in layers, with how they connect'], ['module', 'Module', 'Files inside a component and their links'],
   ['workflow', 'Workflow', 'Entry points to handlers to data'], ['sequence', 'Sequence', 'Static call trace from a route or function'],
   ['dataflow', 'Data flow', 'APIs to components to stores and externals'], ['erd', 'ERD', 'Tables, columns, keys and relations'],
-  ['class', 'Class', 'Types and their members'], ['tree', 'Tree', 'Directory tree'], ['state', 'State', 'Lifecycle from *State / *Status enums'],
+  ['class', 'Class', 'Types and their members'], ['tree', 'Tree', 'Directory tree'], ['state', 'State', 'State machines: states and transitions'],
   ['timeline', 'Timeline', 'Git work sessions, AI-assisted highlighted'], ['changes', 'Changes', 'Recent changes and blast radius'],
   ['waterfall', 'Waterfall', 'Call tree bars from an entry'], ['tests', 'Tests', 'Test coverage map'], ['trace', 'Trace', 'Upstream and downstream impact'],
   ['schedule', 'Schedule', 'Control-M folders, jobs and conditions'],
@@ -105,6 +105,8 @@ function naturalView(n) {
     case 'route': return { view: 'workflow', scope: n.id };
     case 'table': return { view: 'erd', scope: n.id };
     case 'session': return { view: 'changes', scope: n.id };
+    case 'fsm': return { view: 'state', scope: n.id };
+    case 'state': return { view: 'state', scope: n.machine };
     case 'job': case 'folder': case 'sched': return { view: 'schedule', scope: n.id };
     default: return { view: 'trace', scope: n.id };
   }

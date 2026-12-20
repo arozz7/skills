@@ -56,7 +56,7 @@ function cardGroup(it, parent) {
     if (f.testStatus === 'direct') h('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: 8, fill: '#9ece6a14' }, g);
     return g;
   }
-  const sub = n.kind === 'file' ? relPath(n) : n.kind === 'comp' ? (n.layer || '') : n.kind === 'route' ? 'entry point' : n.kind === 'table' ? (n.schema || 'table') : n.kind === 'session' ? (n.date + ' \u00b7 ' + (n.author || '')) : n.kind === 'job' ? (n.folder || '') : (KIND[n.kind] || [0, n.kind])[1];
+  const sub = n.kind === 'state' ? (n.initial ? '\u25B6 initial state' : n.terminal ? '\u25A0 terminal state' : 'state') : n.kind === 'fsm' ? 'state machine' : n.kind === 'file' ? relPath(n) : n.kind === 'comp' ? (n.layer || '') : n.kind === 'route' ? 'entry point' : n.kind === 'table' ? (n.schema || 'table') : n.kind === 'session' ? (n.date + ' \u00b7 ' + (n.author || '')) : n.kind === 'job' ? (n.folder || '') : (KIND[n.kind] || [0, n.kind])[1];
   h('text', { class: 'label sub', x: it.x + 12, y: it.y + 37, 'font-size': 10, fill: '#9a9fa8' }, g, short(sub, 38));
   const f = n.facts || {}, bits = [];
   if (n.kind === 'comp') { const nf = BP.nodes.filter(x => x.comp === n.id).length; bits.push(nf + ' files'); }
@@ -105,10 +105,16 @@ function mergeReciprocal(edges) {
   const first = new Map(), merged = new Set(), drawn = [], twins = new Map();
   for (const e of edges) {
     const mate = first.get(e.to + '\u0001' + e.from);
-    if (mate && !merged.has(mate)) { merged.add(mate); twins.set(mate, e); continue; }
+    if (mate && !mate.label && !e.label && !merged.has(mate)) { merged.add(mate); twins.set(mate, e); continue; }
     first.set(e.from + '\u0001' + e.to, e); drawn.push(e);
   }
   return { drawn, twins };
+}
+// Midpoint of a link, for its label.
+function edgeMid(a, b, pa, pb) {
+  const ya = a.y + a.h * (pa == null ? .5 : pa), yb = b.y + b.h * (pb == null ? .5 : pb);
+  if (Math.abs(a.x - b.x) < 8) return { x: a.x + a.w + (34 + Math.min(80, Math.abs(ya - yb) / 6)) * .75, y: (ya + yb) / 2 };
+  const fwd = b.x > a.x; return { x: ((fwd ? a.x + a.w : a.x) + (fwd ? b.x : b.x + b.w)) / 2, y: (ya + yb) / 2 };
 }
 function assignPorts(edges) {
   const slots = new Map(), side = (id, s) => id + '|' + s;
@@ -151,6 +157,7 @@ function draw() {
       if (e.inferred) p.setAttribute('stroke-dasharray', '5 3');
       const back = twins.get(e);
       if (back) { p.setAttribute('marker-start', 'url(#' + marker(defs, back.kind in EDGE ? back.kind : 'uses') + ')'); p.firstChild.textContent += '\n' + back.from + ' \u2192 ' + back.to + ' (' + back.kind + ')'; EDGES.push({ e: back, el: p }); }
+      if (e.label && M.kind !== 'sequence') { const mid = edgeMid(a, b, e._p && e._p.a, e._p && e._p.b); h('text', { class: 'elabel', x: mid.x, y: mid.y - 4, 'text-anchor': 'middle', 'font-size': 10.5 }, eg, short(e.label, 24) + (e.count > 1 ? ' \u00d7' + e.count : '')); }
       EDGES.push({ e, el: p });
       (ADJ.get(e.from) || ADJ.set(e.from, new Set()).get(e.from)).add(e.to); (ADJ.get(e.to) || ADJ.set(e.to, new Set()).get(e.to)).add(e.from);
     }

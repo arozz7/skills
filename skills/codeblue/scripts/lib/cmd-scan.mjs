@@ -1,5 +1,6 @@
 // scan / refresh / build pipeline. Settings are saved in blueprint.meta.settings so `refresh` repeats them.
 import { detectCommunities } from './communities.mjs';
+import { detectStateMachines } from './statemachine.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execSync, execFileSync } from 'node:child_process';
@@ -176,6 +177,7 @@ export function enrichBlueprint(bp) {
   enrichFacts(bp);
   const nc = detectCommunities(bp); if (nc) console.log(`  communities: ${nc} detected, ${bp.godNodes.length} core abstractions, ${bp.surprising.length} surprising connection(s)`);
   withComplexity(bp, reader);
+  const nsm = detectStateMachines(bp, reader); if (nsm) console.log(`  state machines: ${nsm} found (${bp.stateMachines.reduce((a, m) => a + m.transitions.length, 0)} transitions)`);
   const mm = withMethodTests(bp, reader);
   const inline = withInlineTests(bp, reader);
   if (mm.total) console.log(`  method coverage: ${mm.covered}/${mm.total} symbols referenced in their test sources`);

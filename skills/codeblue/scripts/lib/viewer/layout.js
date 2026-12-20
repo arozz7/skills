@@ -52,7 +52,7 @@ function packBlocks(groups, opt = {}) {
   const small = !!opt.small, cw = small ? 170 : CARD.w, ch = small ? 40 : CARD.h, gx = 10, gy = small ? 8 : CARD.gapY, ratio = small ? 1.5 : 2, maxCols = opt.maxCols || (small ? 6 : 4);
   const blocks = groups.filter(g => g.nodes.length).map(g => {
     const cols = Math.max(1, Math.min(maxCols, Math.ceil(Math.sqrt(g.nodes.length / ratio)))), rows = Math.ceil(g.nodes.length / cols);
-    return { g, cols, rows, w: cols * (cw + gx) + 14, h: 46 + rows * (ch + gy) };
+    return { g, cols, rows, w: Math.max(cols * (cw + gx) + 14, Math.min(560, String(g.label).length * 6.6 + 30)), h: 46 + rows * (ch + gy) }; // never narrower than its label
   });
   const area = blocks.reduce((s, b) => s + (b.w + 24) * (b.h + 24), 0), target = Math.max(opt.minWidth || 1100, Math.sqrt(area * 1.7));
   const items = [], bands = []; let x = 12, y = 8, rowH = 0, width = 0;

@@ -27,6 +27,7 @@ export function digest(bp, { withSecurity = true, roots = [] } = {}) {
     if (bp.godNodes.length) L.push('Core abstractions (most connected): ' + bp.godNodes.slice(0, 6).map(g => '`' + g.id.replace(/^file:/, '') + '` (' + g.degree + ')').join(', '), '');
     if (bp.surprising.length) L.push('Surprising connections:', ...bp.surprising.slice(0, 4).map(s => `- \`${s.from.replace(/^file:/, '')}\` → \`${s.to.replace(/^file:/, '')}\`: ${s.why}`), '');
   }
+  if (bp.stateMachines && bp.stateMachines.length) L.push('## State machines', '', ...bp.stateMachines.slice(0, 8).map(m => `- **${m.name}** (${m.authored ? 'authored' : 'inferred'}) — ${m.states.length} states: ${m.states.map(s => (s.initial ? '\u25B6' : s.terminal ? '\u25A0' : '') + s.name).join(', ')}; ${m.transitions.length} transitions`), '');
   L.push('## Components', '');
   const comps = bp.nodes.filter(n => n.kind === 'comp');
   for (const c of comps.slice(0, 40)) {
