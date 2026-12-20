@@ -21,8 +21,8 @@ Review an existing UI against the checklist below, which is the whole rule set (
 - **N names:** icon-only controls have an accessible name; inputs have labels; dynamic status text sits in a live region.
 - **S status:** symbol plus word plus colour, never colour alone.
 - **C colour and tokens:** no raw hex or one-off colour in components; tokens only (the 18: surface-0..3, border, border-strong, text-primary/secondary/tertiary, accent, accent-contrast, accent-subtle, success, warning, danger, info, scrim, stage); if the app has a tokens test, say whether it covers the pairs used.
-- **T themes:** `data-theme` and `color-scheme` set; nothing breaks in a light theme; accent is a dark and a light value; the image stage is a neutral grey.
-- **H hover and selected:** hover is a faint step and selected reads clearly stronger than it, however the app draws selected.
+- **T themes:** `data-theme` and `color-scheme` set; nothing breaks in any theme the app offers; accent is a dark and a light value; the image stage is a neutral grey.
+- **H hover and selected:** hover is a faint step and selected reads clearly stronger than it, however the app draws selected; and selected and focused look different (an outline-style selection that matches the focus ring is a Should).
 - **M motion:** only `transform` and `opacity`; no `transition: all`; 100 to 200 ms; reduced motion respected.
 - **P states:** empty, loading and error exist for every list and screen; error text says how to fix it.
 - **Z size:** targets at least 24 px; type, spacing and radius on the scale (11, 13, 14, 16, 20 px; 4 px spacing base; radius 4, 8, 12). Tailwind arbitrary values such as `text-[11.5px]` or `h-[27px]` step off the scale.
