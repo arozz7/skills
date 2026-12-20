@@ -41,24 +41,24 @@ export function renderSvg(bp, view) {
   const maxC = Math.max(1, ...edges.map(e => e.count || 1));
 
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="system-ui,sans-serif">`;
-  s += `<defs><marker id="ah" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#5d6b88"/></marker></defs>`;
-  s += `<rect width="${W}" height="${H}" fill="#0e1116"/>`;
-  s += `<text x="${PAD}" y="26" fill="#d7dde6" font-size="14" font-weight="bold">CodeBlue \u2014 ${esc((bp.meta && bp.meta.repos || []).join(', ') || 'blueprint')} \u2014 ${esc(view.type)}${view.scope ? ' @ ' + esc(view.scope) : ''}</text>`;
-  keys.forEach((k, i) => { s += `<text x="${PAD + i * CW}" y="${TOP - 10}" fill="#8a93a6" font-size="11" letter-spacing="1">${esc(k.toUpperCase())}</text>`; });
+  s += `<defs><marker id="ah" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#7b808a"/></marker></defs>`;
+  s += `<rect width="${W}" height="${H}" fill="#1c1d20"/>`;
+  s += `<text x="${PAD}" y="26" fill="#e4e6ea" font-size="14" font-weight="bold">CodeBlue \u2014 ${esc((bp.meta && bp.meta.repos || []).join(', ') || 'blueprint')} \u2014 ${esc(view.type)}${view.scope ? ' @ ' + esc(view.scope) : ''}</text>`;
+  keys.forEach((k, i) => { s += `<text x="${PAD + i * CW}" y="${TOP - 10}" fill="#9a9fa8" font-size="11" letter-spacing="1">${esc(k.toUpperCase())}</text>`; });
   for (const e of edges) {
     const a = pos[e.from], b = pos[e.to];
     if (!a || !b) continue;
     const forward = b.x >= a.x;
     const x1 = a.x + (forward ? 200 : 0), x2 = b.x + (forward ? 0 : 200), y1 = a.y + 16, y2 = b.y + 16, mx = (x1 + x2) / 2;
     const w = 1 + 2.5 * ((e.count || 1) / maxC);
-    s += `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" stroke="#5d6b88" stroke-width="${w.toFixed(1)}" fill="none" opacity=".65" marker-end="url(#ah)"><title>${esc(e.from)} \u2192 ${esc(e.to)}${e.count > 1 ? ' (' + e.count + ')' : ''}</title></path>`;
+    s += `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" stroke="#7b808a" stroke-width="${w.toFixed(1)}" fill="none" opacity=".65" marker-end="url(#ah)"><title>${esc(e.from)} \u2192 ${esc(e.to)}${e.count > 1 ? ' (' + e.count + ')' : ''}</title></path>`;
   }
   for (const n of ns) {
     const p = pos[n.id];
     const c = COLORS[n.kind] || '#565f89';
     const label = String(n.label || n.id);
     s += `<g><title>${esc(n.id)}</title><rect x="${p.x}" y="${p.y}" width="200" height="30" rx="6" fill="${c}22" stroke="${c}"/>`;
-    s += `<text x="${p.x + 8}" y="${p.y + 19}" fill="#d7dde6" font-size="10.5">${esc(label.length > 30 ? '\u2026' + label.slice(-29) : label)}</text></g>`;
+    s += `<text x="${p.x + 8}" y="${p.y + 19}" fill="#e4e6ea" font-size="10.5">${esc(label.length > 30 ? '\u2026' + label.slice(-29) : label)}</text></g>`;
   }
   s += '</svg>';
   return s;
@@ -115,18 +115,18 @@ export function renderSequence(bp, view) {
   const W = PAD * 2 + Math.max(order.length, 1) * CW, H = PAD * 2 + 40 + Math.max(arrows.length, 4) * RH;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="system-ui,sans-serif">`;
   s += `<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e0af68"/></marker></defs>`;
-  s += `<rect width="${W}" height="${H}" fill="#0e1116"/>`;
+  s += `<rect width="${W}" height="${H}" fill="#1c1d20"/>`;
   names.forEach((nm, i) => {
     const x = PAD + i * CW, k = (byId.get(order[i]) || {}).kind;
     const c = COLORS[k] || '#7aa2f7';
-    s += `<g><title>${esc(order[i])}</title><rect x="${x}" y="20" width="160" height="30" rx="6" fill="${c}22" stroke="${c}"/><text x="${x + 8}" y="40" fill="#d7dde6" font-size="11">${esc(nm.length > 24 ? nm.slice(0, 23) + '\u2026' : nm)}</text></g>`;
-    s += `<line x1="${x + 80}" y1="50" x2="${x + 80}" y2="${H - PAD}" stroke="#39445a" stroke-dasharray="4 4"/>`;
+    s += `<g><title>${esc(order[i])}</title><rect x="${x}" y="20" width="160" height="30" rx="6" fill="${c}22" stroke="${c}"/><text x="${x + 8}" y="40" fill="#e4e6ea" font-size="11">${esc(nm.length > 24 ? nm.slice(0, 23) + '\u2026' : nm)}</text></g>`;
+    s += `<line x1="${x + 80}" y1="50" x2="${x + 80}" y2="${H - PAD}" stroke="#4a4e56" stroke-dasharray="4 4"/>`;
   });
   arrows.forEach((a, i) => {
     const y = 84 + i * RH, x1 = PAD + idx.get(a.from) * CW + 80, x2 = PAD + idx.get(a.to) * CW + 80;
     const dash = a.inferred ? ' stroke-dasharray="5 3"' : '';
     s += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#e0af68" stroke-width="1.5"${dash} marker-end="url(#ar)"/>`;
-    s += `<text x="${(x1 + x2) / 2}" y="${y - 6}" fill="#8a93a6" font-size="10" text-anchor="middle">${esc(a.kind)}</text>`;
+    s += `<text x="${(x1 + x2) / 2}" y="${y - 6}" fill="#9a9fa8" font-size="10" text-anchor="middle">${esc(a.kind)}</text>`;
   });
   return s + '</svg>';
 }

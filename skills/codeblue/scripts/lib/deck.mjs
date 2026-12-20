@@ -27,11 +27,11 @@ export function buildDeck(bp, story, { theme = 'dark' } = {}) {
   });
   const light = theme === 'light';
   return `<!doctype html><meta charset="utf8"><title>${esc(story.title)} — CodeBlue</title><style>
-:root{--bg:${light ? '#f6f7fb' : '#0e1116'};--fg:${light ? '#1a2030' : '#d7dde6'};--mut:${light ? '#5a6478' : '#8a93a6'};--acc:#7aa2f7}
+:root{--bg:${light ? '#f6f7fb' : '#1c1d20'};--fg:${light ? '#1a2030' : '#e4e6ea'};--mut:${light ? '#5a6478' : '#9a9fa8'};--acc:#7aa2f7}
 body{margin:0;background:var(--bg);color:var(--fg);font:18px system-ui,sans-serif}section{display:none;min-height:100vh;box-sizing:border-box;padding:40px 56px}
 section.on{display:block}h1{font-size:44px;margin:12vh 0 8px}h2{margin:8px 0 2px;font-size:32px}.sub,.id,.meta{color:var(--mut)}.id{font:13px ui-monospace,monospace}
-.k{background:var(--acc);color:#0e1116;border-radius:4px;padding:1px 8px;font-size:12px;text-transform:uppercase}.text{max-width:900px;line-height:1.5}
-.fig{overflow:auto;border:1px solid #39445a;border-radius:8px;margin-top:16px;max-height:52vh}.fig svg{max-width:100%;height:auto;display:block}code{background:#7aa2f722;padding:0 4px;border-radius:3px}
+.k{background:var(--acc);color:#1c1d20;border-radius:4px;padding:1px 8px;font-size:12px;text-transform:uppercase}.text{max-width:900px;line-height:1.5}
+.fig{overflow:auto;border:1px solid #4a4e56;border-radius:8px;margin-top:16px;max-height:52vh}.fig svg{max-width:100%;height:auto;display:block}code{background:#7aa2f722;padding:0 4px;border-radius:3px}
 .nav{position:fixed;bottom:12px;right:20px;color:var(--mut);font-size:13px}@media print{section{display:block;page-break-after:always;min-height:auto}.nav{display:none}}
 </style>${slides.join('')}<div class="nav">← → to move · F fullscreen · print for PDF</div><script>
 const s=[...document.querySelectorAll('section')];let i=0;const go=n=>{i=Math.max(0,Math.min(s.length-1,n));s.forEach((x,j)=>x.classList.toggle('on',j===i));location.hash=i;};

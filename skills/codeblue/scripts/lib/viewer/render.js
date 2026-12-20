@@ -13,8 +13,8 @@ function h(tag, attrs, parent, text) {
 }
 const marker = (defs, kind) => {
   const id = 'ah-' + kind; if (defs.querySelector('#' + id)) return id;
-  const m = h('marker', { id, markerWidth: 11, markerHeight: 11, refX: 9.5, refY: 5, orient: 'auto', markerUnits: 'userSpaceOnUse' }, defs);
-  h('path', { d: 'M0,.8 L10.5,5 L0,9.2 L2.8,5 z', fill: EDGE[kind] || '#5d6b88', stroke: 'none' }, m); return id; // swept arrowhead
+  const m = h('marker', { id, markerWidth: 11, markerHeight: 11, refX: 9.5, refY: 5, orient: 'auto-start-reverse', markerUnits: 'userSpaceOnUse' }, defs);
+  h('path', { d: 'M0,.8 L10.5,5 L0,9.2 L2.8,5 z', fill: EDGE[kind] || '#7b808a', stroke: 'none' }, m); return id; // swept arrowhead
 };
 
 // ----- overlays: an extra ring/bar on cards -----
@@ -46,15 +46,15 @@ function cardGroup(it, parent) {
   h('title', {}, lbl, n.id);
   if (it.small) {
     const f = n.facts || {};
-    if (f.coverage) h('text', { class: 'detail', x: it.x + 12, y: it.y + 34, 'font-size': 9.5, fill: '#8a93a6' }, g, f.coverage.pct + '% covered');
-    else if (n.kind === 'session') h('text', { class: 'detail', x: it.x + 12, y: it.y + 34, 'font-size': 9.5, fill: '#8a93a6' }, g, (n.ai ? '\u{1F916} ' : '') + (n.date || ''));
-    else if (f.testStatus) h('text', { class: 'detail', x: it.x + 12, y: it.y + 34, 'font-size': 9.5, fill: '#8a93a6' }, g, { direct: '\u2713 tested', indirect: '! indirect', untested: '\u2717 untested', test: 'test file' }[f.testStatus]);
+    if (f.coverage) h('text', { class: 'detail', x: it.x + 12, y: it.y + 34, 'font-size': 9.5, fill: '#9a9fa8' }, g, f.coverage.pct + '% covered');
+    else if (n.kind === 'session') h('text', { class: 'detail', x: it.x + 12, y: it.y + 34, 'font-size': 9.5, fill: '#9a9fa8' }, g, (n.ai ? '\u{1F916} ' : '') + (n.date || ''));
+    else if (f.testStatus) h('text', { class: 'detail', x: it.x + 12, y: it.y + 34, 'font-size': 9.5, fill: '#9a9fa8' }, g, { direct: '\u2713 tested', indirect: '! indirect', untested: '\u2717 untested', test: 'test file' }[f.testStatus]);
     if (f.testStatus === 'untested') h('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: 8, fill: '#f7768e18' }, g);
     if (f.testStatus === 'direct') h('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: 8, fill: '#9ece6a14' }, g);
     return g;
   }
   const sub = n.kind === 'file' ? relPath(n) : n.kind === 'comp' ? (n.layer || '') : n.kind === 'route' ? 'entry point' : n.kind === 'table' ? (n.schema || 'table') : n.kind === 'session' ? (n.date + ' \u00b7 ' + (n.author || '')) : n.kind === 'job' ? (n.folder || '') : (KIND[n.kind] || [0, n.kind])[1];
-  h('text', { class: 'label sub', x: it.x + 12, y: it.y + 37, 'font-size': 10, fill: '#8a93a6' }, g, short(sub, 38));
+  h('text', { class: 'label sub', x: it.x + 12, y: it.y + 37, 'font-size': 10, fill: '#9a9fa8' }, g, short(sub, 38));
   const f = n.facts || {}, bits = [];
   if (n.kind === 'comp') { const nf = BP.nodes.filter(x => x.comp === n.id).length; bits.push(nf + ' files'); }
   if (f.symbols) bits.push(f.symbols + ' sym'); if (f.fanIn || f.fanOut) bits.push('\u2190' + (f.fanIn || 0) + ' \u2192' + (f.fanOut || 0));
@@ -74,7 +74,7 @@ function cardGroup(it, parent) {
 
 function erdGroup(it, parent) {
   const n = it.n, c = color(n), g = h('g', { class: 'node', 'data-id': n.id, tabindex: 0 }, parent);
-  h('rect', { class: 'card', x: it.x, y: it.y, width: it.w, height: it.h, rx: 8, fill: '#161b23', stroke: c, 'stroke-width': 1.3 }, g);
+  h('rect', { class: 'card', x: it.x, y: it.y, width: it.w, height: it.h, rx: 8, fill: '#25272b', stroke: c, 'stroke-width': 1.3 }, g);
   h('rect', { x: it.x, y: it.y, width: it.w, height: 26, rx: 8, fill: c + '33' }, g);
   h('text', { class: 'label', x: it.x + 10, y: it.y + 17, 'font-size': 12, 'font-weight': 700 }, g, short(n.label, 24) + (n.isView ? ' (view)' : ''));
   (n.columns || []).slice(0, 12).forEach((col, i) => {
@@ -82,9 +82,9 @@ function erdGroup(it, parent) {
     if (col.pk) h('text', { class: 'detail', x: it.x + 8, y, 'font-size': 9, fill: '#e0af68', 'font-weight': 700 }, g, 'PK');
     if (col.fk) h('text', { class: 'detail', x: it.x + 8, y, 'font-size': 9, fill: '#ff9e64', 'font-weight': 700 }, g, 'FK');
     h('text', { class: 'detail', x: it.x + 26, y, 'font-size': 10.5 }, g, short(col.name, 18));
-    h('text', { class: 'detail', x: it.x + it.w - 8, y, 'font-size': 9.5, 'text-anchor': 'end', fill: '#8a93a6' }, g, short(col.type || '', 14));
+    h('text', { class: 'detail', x: it.x + it.w - 8, y, 'font-size': 9.5, 'text-anchor': 'end', fill: '#9a9fa8' }, g, short(col.type || '', 14));
   });
-  if ((n.columns || []).length > 12) h('text', { class: 'detail', x: it.x + 10, y: it.y + it.h - 6, 'font-size': 9, fill: '#8a93a6' }, g, '+' + (n.columns.length - 12) + ' more');
+  if ((n.columns || []).length > 12) h('text', { class: 'detail', x: it.x + 10, y: it.y + it.h - 6, 'font-size': 9, fill: '#9a9fa8' }, g, '+' + (n.columns.length - 12) + ' more');
   return g;
 }
 
@@ -96,6 +96,16 @@ function edgePath(a, b, pa, pb) {
   if (sameCol) { const x = a.x + a.w, bulge = 34 + Math.min(80, Math.abs(ya - yb) / 6); return `M${x},${ya} C${x + bulge},${ya} ${x + bulge},${yb} ${x},${yb}`; }
   const fwd = b.x > a.x; const x1 = fwd ? a.x + a.w : a.x, x2 = fwd ? b.x : b.x + b.w, mx = (x1 + x2) / 2;
   return `M${x1},${ya} C${mx},${ya} ${mx},${yb} ${x2},${yb}`;
+}
+// A pair A->B and B->A is drawn once, with an arrowhead at both ends.
+function mergeReciprocal(edges) {
+  const first = new Map(), merged = new Set(), drawn = [], twins = new Map();
+  for (const e of edges) {
+    const mate = first.get(e.to + '\u0001' + e.from);
+    if (mate && !merged.has(mate)) { merged.add(mate); twins.set(mate, e); continue; }
+    first.set(e.from + '\u0001' + e.to, e); drawn.push(e);
+  }
+  return { drawn, twins };
 }
 function assignPorts(edges) {
   const slots = new Map(), side = (id, s) => id + '|' + s;
@@ -127,13 +137,16 @@ function draw() {
   else {
     const eg = h('g', { class: 'edges' }, VP);
     const maxC = Math.max(1, ...M.edges.map(e => e.count || 1));
-    assignPorts(M.edges);
-    for (const e of M.edges) {
+    const { drawn, twins } = mergeReciprocal(M.edges);
+    assignPorts(drawn);
+    for (const e of drawn) {
       const a = POS.get(e.from), b = POS.get(e.to); if (!a || !b) continue;
-      const w = 1 + 2 * Math.sqrt((e.count || 1) / maxC), col = EDGE[e.kind] || '#5d6b88';
+      const w = 1 + 2 * Math.sqrt((e.count || 1) / maxC), col = EDGE[e.kind] || '#7b808a';
       const p = h('path', { class: 'link', style: 'color:' + col, d: edgePath(a, b, e._p && e._p.a, e._p && e._p.b), stroke: col, 'stroke-width': w.toFixed(1), fill: 'none', 'marker-end': 'url(#' + marker(defs, e.kind in EDGE ? e.kind : 'uses') + ')' }, eg);
       h('title', {}, p, e.kind + (e.count > 1 ? ' \u00d7' + e.count : '') + (e.inferred ? ' (inferred)' : '') + '\n' + e.from + ' \u2192 ' + e.to);
       if (e.inferred) p.setAttribute('stroke-dasharray', '5 3');
+      const back = twins.get(e);
+      if (back) { p.setAttribute('marker-start', 'url(#' + marker(defs, back.kind in EDGE ? back.kind : 'uses') + ')'); p.firstChild.textContent += '\n' + back.from + ' \u2192 ' + back.to + ' (' + back.kind + ')'; EDGES.push({ e: back, el: p }); }
       EDGES.push({ e, el: p });
       (ADJ.get(e.from) || ADJ.set(e.from, new Set()).get(e.from)).add(e.to); (ADJ.get(e.to) || ADJ.set(e.to, new Set()).get(e.to)).add(e.from);
     }
@@ -152,25 +165,15 @@ function wire(g, n) {
   g.addEventListener('keydown', ev => { if (ev.key === 'Enter') onCard(n); });
 }
 
-// Small dots travel along highlighted links (direction of the dependency). Off when S.anim is false.
-function setPulses() {
-  svg.querySelectorAll('.pulse').forEach(x => x.remove());
-  if (!S.anim) return;
-  EDGES.filter(x => x.el.classList.contains('hi')).slice(0, 30).forEach((x, i) => {
-    const c = h('circle', { class: 'pulse', r: 3.2, fill: EDGE[x.e.kind] || '#e0af68' }, x.el.parentNode);
-    h('animateMotion', { dur: (1.6 + (i % 5) * .25) + 's', repeatCount: 'indefinite', path: x.el.getAttribute('d'), begin: (i % 4) * .3 + 's' }, c);
-  });
-}
 function highlight(id, set) {
   const nb = set || new Set([id, ...(ADJ.get(id) || [])]);
   EL.forEach((g, k) => g.classList.toggle('dim', !nb.has(k)));
   EDGES.forEach(x => { const on = set ? set.has(x.e.from) && set.has(x.e.to) : x.e.from === id || x.e.to === id; x.el.classList.toggle('hi', on); x.el.classList.toggle('dim', !on); });
-  setPulses();
 }
 function applySel() {
   EL.forEach(g => g.classList.remove('sel'));
   if (S.sel && EL.has(S.sel)) { EL.get(S.sel).classList.add('sel'); highlight(S.sel); }
-  else { EL.forEach(g => g.classList.remove('dim')); EDGES.forEach(x => { x.el.classList.remove('hi', 'dim'); }); setPulses(); }
+  else { EL.forEach(g => g.classList.remove('dim')); EDGES.forEach(x => { x.el.classList.remove('hi', 'dim'); }); }
 }
 
 // ----- sequence & waterfall -----
@@ -181,7 +184,7 @@ function drawSequence(parent) {
     const x = x0 + i * CW, c = color(n), g = h('g', { class: 'node', 'data-id': n.id, tabindex: 0 }, parent);
     h('rect', { class: 'card', x, y: 16, width: 170, height: 40, rx: 8, fill: c + '22', stroke: c, 'stroke-width': 1.3 }, g);
     h('text', { class: 'label', x: x + 10, y: 40, 'font-size': 12, 'font-weight': 600 }, g, short(n.label, 22));
-    h('line', { x1: x + 85, y1: 56, x2: x + 85, y2: M.layout.height - 20, stroke: '#39445a', 'stroke-dasharray': '4 4' }, parent);
+    h('line', { x1: x + 85, y1: 56, x2: x + 85, y2: M.layout.height - 20, stroke: '#4a4e56', 'stroke-dasharray': '4 4' }, parent);
     EL.set(n.id, g); wire(g, n); POS.set(n.id, { x, y: 16, w: 170, h: 40 });
   });
   M.arrows.forEach((a, i) => {

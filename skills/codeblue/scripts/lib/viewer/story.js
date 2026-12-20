@@ -66,8 +66,8 @@ function svgString() {
   c.setAttribute('xmlns', NS); c.setAttribute('width', L.width); c.setAttribute('height', L.height); c.setAttribute('viewBox', '0 0 ' + L.width + ' ' + L.height);
   const vp = c.querySelector('#vp'); if (vp) vp.setAttribute('transform', '');
   c.removeAttribute('class'); const st = document.createElementNS(NS, 'style');
-  st.textContent = 'text{font-family:system-ui,sans-serif;fill:' + (dark ? '#d7dde6' : '#1c2230') + '}.link{fill:none}.band{fill:' + (dark ? '#ffffff08' : '#00000008') + '}.bandlabel{fill:#8a93a6;font-weight:700}.sub,.seqlabel{fill:#8a93a6}';
-  c.insertBefore(st, c.firstChild); const bg = document.createElementNS(NS, 'rect'); bg.setAttribute('width', '100%'); bg.setAttribute('height', '100%'); bg.setAttribute('fill', dark ? '#0e1116' : '#f6f7f9'); c.insertBefore(bg, st.nextSibling);
+  st.textContent = 'text{font-family:system-ui,sans-serif;fill:' + (dark ? '#e4e6ea' : '#1c2230') + '}.link{fill:none}.band{fill:' + (dark ? '#ffffff08' : '#00000008') + '}.bandlabel{fill:#9a9fa8;font-weight:700}.sub,.seqlabel{fill:#9a9fa8}';
+  c.insertBefore(st, c.firstChild); const bg = document.createElementNS(NS, 'rect'); bg.setAttribute('width', '100%'); bg.setAttribute('height', '100%'); bg.setAttribute('fill', dark ? '#1c1d20' : '#f6f7f9'); c.insertBefore(bg, st.nextSibling);
   c.querySelectorAll('.dim').forEach(e => e.classList.remove('dim'));
   return new XMLSerializer().serializeToString(c);
 }
@@ -97,10 +97,10 @@ async function recordStory(st, { stepMs = 2500, fps = 8 } = {}) {
     const text = (st.steps[i].text || '').replace(/[*`]/g, '');
     const t0 = Date.now();
     while (Date.now() - t0 < stepMs) {
-      x.fillStyle = document.body.classList.contains('light') ? '#f6f7f9' : '#0e1116'; x.fillRect(0, 0, 1280, 720);
+      x.fillStyle = document.body.classList.contains('light') ? '#f6f7f9' : '#1c1d20'; x.fillRect(0, 0, 1280, 720);
       const k = Math.min(1240 / M.layout.width, 560 / M.layout.height, 1.2); x.drawImage(img, 20, 20, M.layout.width * k, M.layout.height * k);
-      x.fillStyle = '#161b23'; x.fillRect(0, 600, 1280, 120); x.fillStyle = '#e0af68'; x.fillRect(0, 600, 1280 * (i + 1) / st.steps.length, 4);
-      x.fillStyle = '#d7dde6'; x.font = '600 20px system-ui'; x.fillText(st.title + '  \u00b7  ' + (i + 1) + '/' + st.steps.length, 24, 636);
+      x.fillStyle = '#25272b'; x.fillRect(0, 600, 1280, 120); x.fillStyle = '#e0af68'; x.fillRect(0, 600, 1280 * (i + 1) / st.steps.length, 4);
+      x.fillStyle = '#e4e6ea'; x.font = '600 20px system-ui'; x.fillText(st.title + '  \u00b7  ' + (i + 1) + '/' + st.steps.length, 24, 636);
       x.font = '17px system-ui'; text.match(/.{1,110}(\s|$)/g)?.slice(0, 3).forEach((ln, j) => x.fillText(ln.trim(), 24, 664 + j * 24));
       await new Promise(r => setTimeout(r, 1000 / fps));
     }

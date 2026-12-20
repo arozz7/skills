@@ -2,12 +2,12 @@
 const BP = __DATA__;
 const KIND = {
   repo: ['#bb9af7', 'Repository'], comp: ['#7aa2f7', 'Component'], file: ['#7dcfff', 'File'], sym: ['#9ece6a', 'Symbol'], route: ['#e0af68', 'Entry point'],
-  table: ['#f7768e', 'Table'], topic: ['#ff9e64', 'Topic / queue'], ext: ['#7a86a6', 'External system'], pkg: ['#2ac3de', 'Package'], session: ['#b4f9f8', 'Work session'],
-  commit: ['#8a93a6', 'Commit'], job: ['#e0af68', 'Scheduled job'], folder: ['#ff9e64', 'Job folder'], sched: ['#bb9af7', 'Scheduler'], ds: ['#f7768e', 'Data source'],
+  table: ['#f7768e', 'Table'], topic: ['#ff9e64', 'Topic / queue'], ext: ['#8a8f99', 'External system'], pkg: ['#2ac3de', 'Package'], session: ['#b4f9f8', 'Work session'],
+  commit: ['#9a9fa8', 'Commit'], job: ['#e0af68', 'Scheduled job'], folder: ['#ff9e64', 'Job folder'], sched: ['#bb9af7', 'Scheduler'], ds: ['#f7768e', 'Data source'],
 };
-const EDGE = { import: '#5d6b88', call: '#6f86b3', http: '#e0af68', reads: '#7dcfff', writes: '#f7768e', cond: '#bb9af7', runs: '#9ece6a', fk: '#ff9e64', uses: '#7a86a6', defines: '#4a5878', touched: '#b4f9f8', contains: '#3d4963', triggers: '#ff9e64', references: '#5d6b88', inherits: '#9d7cd8' };
+const EDGE = { import: '#7b808a', call: '#6f86b3', http: '#e0af68', reads: '#7dcfff', writes: '#f7768e', cond: '#bb9af7', runs: '#9ece6a', fk: '#ff9e64', uses: '#8a8f99', defines: '#5c616b', touched: '#b4f9f8', contains: '#4e535c', triggers: '#ff9e64', references: '#7b808a', inherits: '#9d7cd8' };
 const LAYERS = ['ui', 'api', 'domain', 'integration', 'data', 'shared', 'infra'];
-const color = n => (KIND[n.kind] || ['#7a86a6'])[0];
+const color = n => (KIND[n.kind] || ['#8a8f99'])[0];
 
 const N = new Map(BP.nodes.map(n => [n.id, n]));
 const OUT = new Map(), INN = new Map();

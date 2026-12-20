@@ -81,3 +81,7 @@ Not implemented (listed under "Planned" in SKILL.md): call-edge parsing for Go/R
 - Right-click a card: Start story here / Add to story / Set as path end; inspector gets a + Story button (`startBuilder(existing, first)`, `addBuilderStep(card)`, `setPathEnd`).
 - Links: swept arrowheads, glow on the selected card's links, travelling dots (`setPulses`), round caps. Filter ▸ Links ▸ Animate links toggle (`S.anim`, saved in localStorage, respects reduced-motion; `core.js` stays DOM-free via `savedAnim()`).
 - Tests: 47 pass (new: story from a card, path end, pulses on/off).
+
+## Phase 3f — arrows at the ends, graphite theme
+- Arrowheads only where a link meets a card. A pair A→B and B→A is now one line with a head at each end (`mergeReciprocal`, marker `auto-start-reverse`). The travelling dots were removed; "Animate links" now only controls the dashed flow on the selected card's links.
+- Dark theme is now graphite (neutral grey: bg #1c1d20, panel #232529, line #3a3d43) in the viewer, static SVG render and exports; relation colours for import/uses/contains are neutral greys, semantic colours unchanged. Light theme unchanged.
