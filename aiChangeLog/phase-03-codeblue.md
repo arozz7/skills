@@ -88,3 +88,7 @@ Not implemented (listed under "Planned" in SKILL.md): call-edge parsing for Go/R
 
 ## Phase 3g — constant arrow size
 - Arrowheads keep a constant on-screen size (20 px) at any zoom: marker `viewBox` fixed, `sizeMarkers()` resizes the marker box on every `applyT`. SVG/PNG exports use 22 px at 1:1; the static `render.mjs` markers are 14 px. Test: arrowheads keep a constant size (48 tests pass).
+
+## Phase 3h — minimap fixes
+- Bug: `body.empty` (set by Tests and by empty views) was never cleared, so the minimap and zoom controls stayed hidden in every later view. `draw()` now clears it.
+- Minimap fits the cards' bounding box (`miniXform`, shared by drawing and click-to-jump) instead of the padded layout width, hides itself when a view has no cards, and moves left of an open inspector, walk or builder panel. Test added (49 pass).

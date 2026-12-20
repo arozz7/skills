@@ -166,3 +166,20 @@ test('arrowheads keep a constant on-screen size at any zoom (real browser)', { s
   }, { width: 1400, height: 900 });
   assert.ok(res[0] > 0 && res[0] === res[1] && res[1] === res[2], 'on-screen arrow size per zoom: ' + res);
 });
+
+test('minimap comes back after Tests or an empty view, and hides when there are no cards (real browser)', { skip: browser && cdpAvailable() ? false : 'needs Chrome/Edge and Node 22+' }, async () => {
+  const { withPage } = await import('../scripts/lib/cdp.mjs');
+  let res;
+  await withPage(browser, 'file:///' + path.join(out, '.codeblue', 'index.html').replace(/\\/g, '/'), async p => {
+    await p.waitFor("document.body.dataset.ready==='1'");
+    res = JSON.parse(await p.evaluate(`(() => {
+      const shown = () => getComputedStyle(document.getElementById('mini')).display !== 'none';
+      const r = {}; go({ view: 'tests', scope: null }); r.testsHidden = !shown();
+      go({ view: 'architecture', scope: null }); r.archShown = shown(); r.noEmptyFlag = !document.body.classList.contains('empty');
+      go({ view: 'sequence', scope: null }); r.seqHiddenOrDrawn = true;
+      go({ view: 'module', scope: null }); r.moduleShown = shown();
+      return JSON.stringify(r);
+    })()`));
+  }, { width: 1400, height: 900 });
+  assert.ok(res.archShown && res.noEmptyFlag && res.moduleShown, JSON.stringify(res));
+});

@@ -126,6 +126,7 @@ function assignPorts(edges) {
 
 function draw() {
   svg.innerHTML = ''; EL = new Map(); EDGES = []; ADJ = new Map(); POS = new Map(); VP = null;
+  document.body.classList.remove('empty');
   const tbl = document.getElementById('tbl'); tbl.style.display = 'none'; svg.style.visibility = 'visible';
   if (M && M.kind === 'table') { svg.style.visibility = 'hidden'; document.getElementById('empty').style.display = 'none'; document.body.classList.add('empty'); drawTable(tbl); setStatus(); return; }
   const empty = document.getElementById('empty');
@@ -266,16 +267,24 @@ svg.addEventListener('wheel', e => {
 new ResizeObserver(() => { if (M && M.layout) drawMini(); }).observe(svg);
 
 // ----- minimap -----
+// Minimap geometry: fit the cards' bounding box (not the layout's padded width) into the canvas.
+function miniXform(c) {
+  const its = M && M.layout ? M.layout.items : []; if (!its.length) return null;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const i of its) { x0 = Math.min(x0, i.x); y0 = Math.min(y0, i.y); x1 = Math.max(x1, i.x + i.w); y1 = Math.max(y1, i.y + i.h); }
+  const pad = 8, s = Math.min((c.width - 2 * pad) / (x1 - x0 || 1), (c.height - 2 * pad) / (y1 - y0 || 1));
+  return { s, ox: pad - x0 * s + ((c.width - 2 * pad) - (x1 - x0) * s) / 2, oy: pad - y0 * s + ((c.height - 2 * pad) - (y1 - y0) * s) / 2 };
+}
 function drawMini() {
   const c = document.getElementById('mini'); if (!c) return; const x = c.getContext('2d'), W = c.width, H = c.height;
   x.clearRect(0, 0, W, H);
-  if (!M || !M.layout || !M.layout.items.length) return;
-  const L = M.layout, s = Math.min(W / L.width, H / L.height);
-  M.layout.items.forEach(i => { x.fillStyle = color(i.n) + 'aa'; x.fillRect(i.x * s, i.y * s, Math.max(2, i.w * s), Math.max(2, i.h * s)); });
+  const f = miniXform(c); c.style.display = f ? '' : 'none'; if (!f) return;
+  M.layout.items.forEach(i => { x.fillStyle = color(i.n) + 'aa'; x.fillRect(i.x * f.s + f.ox, i.y * f.s + f.oy, Math.max(2, i.w * f.s), Math.max(2, i.h * f.s)); });
   const r = svg.getBoundingClientRect(); x.strokeStyle = '#e0af68'; x.lineWidth = 1.5;
-  x.strokeRect(-T.x / T.k * s, -T.y / T.k * s, r.width / T.k * s, r.height / T.k * s);
+  x.strokeRect((-T.x / T.k) * f.s + f.ox, (-T.y / T.k) * f.s + f.oy, r.width / T.k * f.s, r.height / T.k * f.s);
 }
 document.getElementById('mini').addEventListener('click', e => {
-  if (!M || !M.layout) return; const c = e.target, b = c.getBoundingClientRect(), L = M.layout, s = Math.min(c.width / L.width, c.height / L.height);
-  const r = svg.getBoundingClientRect(); T.x = r.width / 2 - ((e.clientX - b.left) * (c.width / b.width) / s) * T.k; T.y = r.height / 2 - ((e.clientY - b.top) * (c.height / b.height) / s) * T.k; applyT();
+  const c = e.target, f = miniXform(c); if (!f) return; const b = c.getBoundingClientRect(), r = svg.getBoundingClientRect();
+  const wx = ((e.clientX - b.left) * (c.width / b.width) - f.ox) / f.s, wy = ((e.clientY - b.top) * (c.height / b.height) - f.oy) / f.s;
+  T.x = r.width / 2 - wx * T.k; T.y = r.height / 2 - wy * T.k; applyT();
 });
