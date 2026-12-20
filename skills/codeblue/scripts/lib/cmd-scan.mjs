@@ -3,7 +3,8 @@ import { detectCommunities } from './communities.mjs';
 import { detectStateMachines } from './statemachine.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync, execFileSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { openFile } from './open.mjs';
 import { scanRepo, walk } from './scanner.mjs';
 import { loadBlueprint, saveBlueprint, loadOverlay, mergeOverlay, outDir, bpPath, ids } from './graph.mjs';
 import { buildViewer } from './viewer.mjs';
@@ -272,7 +273,7 @@ function driftReport(old, now, oldSec, overlay) {
   return { markdown: L.join('\n'), steps };
 }
 
-function openViewer(out) {
+async function openViewer(out) {
   const v = path.join(out, '.codeblue', 'index.html');
-  try { execSync(`start "" "${v}"`, { shell: 'cmd.exe' }); } catch { console.log('Open manually:', v); }
+  if (!(await openFile(v))) console.log('Open manually:', v);
 }

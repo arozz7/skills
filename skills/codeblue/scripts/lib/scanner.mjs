@@ -242,7 +242,7 @@ export function scanRepo(repoDir, { repoName, lite = false, exclude = [] } = {})
 
   // Cross-file call resolution: symbol nodes matched by name (inferred when ambiguous).
   if (!lite) {
-    const symByName = {};
+    const symByName = Object.create(null); // no prototype: a call named "constructor" or "toString" must not match
     for (const n of nodes) if (n.kind === 'sym') (symByName[n.label] ||= []).push(n.id);
     for (const [relPath, ex] of Object.entries(files)) {
       const fileId = ids.file(repo, relPath);

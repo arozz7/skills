@@ -110,3 +110,8 @@ Not implemented (listed under "Planned" in SKILL.md): call-edge parsing for Go/R
 - Plugin 1.4.0; README row and tree updated; SKILL.md description mentions state machines (651 chars).
 - README: "CodeBlue at a glance" with a GIF and six screenshots (`docs/img/`), all from a made-up "Acme Shop" sample project (no real project data; image bytes checked for paths and metadata). `scripts/dev/readme-media/` regenerates them (sample repo generator, screenshot script, GIF builder).
 - Codex, Gemini and Pi copies of `codeblue` refreshed from the repo (SKILL.md, scripts, references; no tests).
+
+## Phase 3l — portability fixes
+- Crash fixed: scanning code that calls a name every JS object inherits (`constructor`, `toString`, `valueOf`, ...) died with `targets.filter is not a function`, because the cross-file call lookup in `scanner.mjs` was a plain `{}`. It is now `Object.create(null)`. CodeBlue's own source triggered it, so `scan` on the skill folder failed.
+- `--open` now works on Windows, macOS and Linux: new `lib/open.mjs` (`rundll32 url.dll,FileProtocolHandler` / `open` / `xdg-open`, spawned without a shell, so paths with spaces or quotes are safe). When no launcher exists (headless Linux, containers, ssh) it prints `Open manually: <path>` instead of failing.
+- Tests: `tests/portability.test.mjs` (inherited-name scan, self-scan, launcher per OS, missing launcher). Both scan tests failed before the fix. 60 tests pass.
