@@ -67,3 +67,7 @@ Tests: `node --test tests/` — 41 pass (contract, fixes, stack/DB, viewer VM + 
 Moved/split: viewer HTML (772 lines) → `lib/viewer/{shell.html,style.css,core.js,layout.js,views.js,render.js,ui.js,story.js}`, joined by `lib/viewer.mjs`. `codeblue.mjs` → router + `lib/cmd-scan.mjs`, `lib/cmd-misc.mjs`.
 Removed (confirmed): the unused `scripts/lib/viewer.html`.
 Not implemented (listed under "Planned" in SKILL.md): call-edge parsing for Go/Ruby/PHP/Swift/C++, Control-M calendars/resources/variables, other schedulers.
+
+## Phase 3c — viewer readability
+- Links: cards have an opaque base so links never cross card text; each link uses its own attachment point on a card; resting links are faint, the hovered or selected card's links animate (dashed flow, off under reduced-motion).
+- Class and Tree views: new `packBlocks` layout (`lib/viewer/layout.js`) packs each file or directory into a compact block and wraps blocks into rows (Class view was ~9,200 px wide, now ~1,800). Tree note now shows the real count.

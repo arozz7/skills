@@ -46,6 +46,25 @@ function placeColumns(groups, bands, maxPerCol = 14) {
   return { items, bands: bandBoxes, width: x, height: height + 24 };
 }
 
+// Packed blocks: each group is a compact block (a few columns of cards under a label); blocks flow
+// left to right and wrap into rows, so a wide diagram grows downward too. Keeps related cards close.
+function packBlocks(groups, opt = {}) {
+  const small = !!opt.small, cw = small ? 170 : CARD.w, ch = small ? 40 : CARD.h, gx = 10, gy = small ? 8 : CARD.gapY, ratio = small ? 1.5 : 2, maxCols = opt.maxCols || (small ? 6 : 4);
+  const blocks = groups.filter(g => g.nodes.length).map(g => {
+    const cols = Math.max(1, Math.min(maxCols, Math.ceil(Math.sqrt(g.nodes.length / ratio)))), rows = Math.ceil(g.nodes.length / cols);
+    return { g, cols, rows, w: cols * (cw + gx) + 14, h: 46 + rows * (ch + gy) };
+  });
+  const area = blocks.reduce((s, b) => s + (b.w + 24) * (b.h + 24), 0), target = Math.max(opt.minWidth || 1100, Math.sqrt(area * 1.7));
+  const items = [], bands = []; let x = 12, y = 8, rowH = 0, width = 0;
+  for (const b of blocks) {
+    if (x > 12 && x + b.w > target) { x = 12; y += rowH + 24; rowH = 0; }
+    bands.push({ label: b.g.label, x, y, w: b.w, h: b.h });
+    b.g.nodes.forEach((n, i) => { const it = { n, x: x + 12 + (i % b.cols) * (cw + gx), y: y + 44 + Math.floor(i / b.cols) * (ch + gy), w: cw, h: ch }; if (small) it.small = true; items.push(it); });
+    x += b.w + 24; rowH = Math.max(rowH, b.h); width = Math.max(width, x);
+  }
+  return { items, bands, width, height: y + rowH + 24 };
+}
+
 // Wrapped grid: groups stacked, each a titled block of small cards.
 function gridLayout(groups, cell = { w: 150, h: 46 }, perRow = 8) {
   const items = [], bands = []; let y = 24;

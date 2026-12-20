@@ -29,7 +29,9 @@ button.on{background:var(--hi);color:#14161c;border-color:var(--hi)} button smal
 .band{fill:rgba(128,140,170,.06);stroke:rgba(128,140,170,.12)} .bandlabel{fill:var(--mut);font-weight:700;letter-spacing:.08em}
 .node{cursor:pointer} .node text{pointer-events:none;fill:var(--fg)} .node .card{transition:stroke-width .1s} .node:hover .card{stroke-width:2.6}
 .node.sel .card{stroke:var(--hi)!important;stroke-width:3} .node.dim{opacity:.16} .node.ghost{opacity:.55} .sub{fill:var(--mut)!important}
-.link{opacity:.7} .link.hi{opacity:1;stroke-width:2.6} .link.dim{opacity:.06} .seqlabel{fill:var(--mut)}
+.cardbg{fill:var(--panel)} .link{opacity:.32;transition:opacity .18s} .link.hi{opacity:1;stroke-width:2.4;stroke-dasharray:8 5;animation:flow .9s linear infinite} .link.dim{opacity:.05} .seqlabel{fill:var(--mut)}
+@keyframes flow{to{stroke-dashoffset:-13}} .node{transition:opacity .18s}
+@media (prefers-reduced-motion:reduce){.link.hi{animation:none;stroke-dasharray:none} .link,.node{transition:none}}
 .lod0 .label,.lod0 .detail,.lod0 .sub{display:none} .lod1 .detail,.lod1 .sub{display:none} .lod1 .node .label{font-size:15px;font-weight:700}
 #side,#walk{position:fixed;top:46px;right:0;width:340px;bottom:28px;background:var(--panel);border-left:1px solid var(--line);padding:12px;overflow:auto;transform:translateX(100%);transition:transform .18s;z-index:5}
 #side.open,#walk.on{transform:none} #walk{z-index:6;width:300px;right:0;top:46px;bottom:28px}

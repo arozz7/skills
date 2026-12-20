@@ -129,7 +129,7 @@ function classModel(scope) {
   const c = capNodes(syms, 160); const set = new Set(c.nodes.map(n => n.id));
   const by = {}; c.nodes.forEach(n => (by[(fileOf(n) || {}).label || '?'] = by[(fileOf(n) || {}).label || '?'] || []).push(n));
   const groups = Object.keys(by).sort().map(k => ({ label: k, nodes: by[k] }));
-  return { kind: 'cards', layout: placeColumns(groups, true, 12), edges: edgesAmong(set, new Set(['call', 'inherits', 'references', 'uses'])), title: 'Types in ' + (comp ? comp.label : 'repository'), empty: !syms.length && 'No symbols (the scan may have run in lite mode: use --full).' };
+  return { kind: 'cards', layout: packBlocks(groups), edges: edgesAmong(set, new Set(['call', 'inherits', 'references', 'uses'])), title: 'Types in ' + (comp ? comp.label : 'repository'), empty: !syms.length && 'No symbols (the scan may have run in lite mode: use --full).' };
 }
 
 function erdModel(scope) {
@@ -147,7 +147,7 @@ function treeModel(scope) {
   let files = BP.nodes.filter(n => n.kind === 'file' && (!comp || n.comp === comp.id) && (!scope || scope.kind !== 'repo' || repoOf(n) === scope.label));
   const c = capNodes(files, 300); const by = {};
   c.nodes.forEach(f => { const d = f.id.split('/').slice(1, -1).join('/') || '.'; (by[d] = by[d] || []).push(f); });
-  return { kind: 'cards', layout: gridLayout(Object.keys(by).sort().map(k => ({ label: k, nodes: by[k] })), { w: 170, h: 40 }, 6), edges: [], title: 'Directory tree', note: c.cut ? 'Showing 300 of ' + files.length + ' files.' : '' };
+  return { kind: 'cards', layout: packBlocks(Object.keys(by).sort().map(k => ({ label: k, nodes: by[k] })), { small: true }), edges: [], title: 'Directory tree', note: c.cut ? 'Showing the busiest ' + c.nodes.length + ' of ' + files.length + ' files.' : '' };
 }
 
 function workflowModel(scope) {

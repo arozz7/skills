@@ -37,6 +37,7 @@ function overlayInfo(n) {
 function cardGroup(it, parent) {
   const n = it.n, c = color(n), g = h('g', { class: 'node' + (it.ghost ? ' ghost' : ''), 'data-id': n.id, tabindex: 0, role: 'button', 'aria-label': (KIND[n.kind] || ['', n.kind])[1] + ' ' + n.label }, parent);
   const ov = overlayInfo(n);
+  h('rect', { class: 'cardbg', x: it.x, y: it.y, width: it.w, height: it.h, rx: 8 }, g); // opaque base: links never show through the text
   h('rect', { class: 'card', x: it.x, y: it.y, width: it.w, height: it.h, rx: 8, fill: c + '1c', stroke: ov ? ov.c : c, 'stroke-width': ov ? ov.w : 1.2 }, g);
   h('rect', { x: it.x, y: it.y, width: 4, height: it.h, rx: 2, fill: c }, g);
   if (S.overlay === 'coverage' && n.facts && n.facts.testStatus && n.facts.testStatus !== 'test') h('rect', { x: it.x + 4, y: it.y, width: it.w - 4, height: 3, fill: ov.c }, g);
@@ -86,11 +87,27 @@ function erdGroup(it, parent) {
   return g;
 }
 
-function edgePath(a, b) {
+// Each link leaves and enters a card at its own height ("port"), so many links
+// no longer pile up on one point of the card edge. py/pb are 0..1 positions.
+function edgePath(a, b, pa, pb) {
+  const ya = a.y + a.h * (pa == null ? .5 : pa), yb = b.y + b.h * (pb == null ? .5 : pb);
   const sameCol = Math.abs(a.x - b.x) < 8;
-  if (sameCol) { const x = a.x + a.w, y1 = a.y + a.h / 2, y2 = b.y + b.h / 2, bulge = 34 + Math.min(80, Math.abs(y1 - y2) / 6); return `M${x},${y1} C${x + bulge},${y1} ${x + bulge},${y2} ${x},${y2}`; }
-  const fwd = b.x > a.x; const x1 = fwd ? a.x + a.w : a.x, x2 = fwd ? b.x : b.x + b.w, y1 = a.y + a.h / 2, y2 = b.y + b.h / 2, mx = (x1 + x2) / 2;
-  return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+  if (sameCol) { const x = a.x + a.w, bulge = 34 + Math.min(80, Math.abs(ya - yb) / 6); return `M${x},${ya} C${x + bulge},${ya} ${x + bulge},${yb} ${x},${yb}`; }
+  const fwd = b.x > a.x; const x1 = fwd ? a.x + a.w : a.x, x2 = fwd ? b.x : b.x + b.w, mx = (x1 + x2) / 2;
+  return `M${x1},${ya} C${mx},${ya} ${mx},${yb} ${x2},${yb}`;
+}
+function assignPorts(edges) {
+  const slots = new Map(), side = (id, s) => id + '|' + s;
+  const reg = (id, s, e, end, otherY) => { const k = side(id, s); (slots.get(k) || slots.set(k, []).get(k)).push({ e, end, otherY }); };
+  for (const e of edges) {
+    const a = POS.get(e.from), b = POS.get(e.to); if (!a || !b) continue;
+    const same = Math.abs(a.x - b.x) < 8, fwd = b.x > a.x;
+    reg(e.from, same || fwd ? 'r' : 'l', e, 'a', b.y); reg(e.to, same ? 'r' : fwd ? 'l' : 'r', e, 'b', a.y);
+  }
+  slots.forEach(list => {
+    list.sort((p, q) => p.otherY - q.otherY);
+    list.forEach((s, i) => { (s.e._p = s.e._p || {})[s.end] = list.length === 1 ? .5 : .18 + .64 * i / (list.length - 1); });
+  });
 }
 
 function draw() {
@@ -109,10 +126,11 @@ function draw() {
   else {
     const eg = h('g', { class: 'edges' }, VP);
     const maxC = Math.max(1, ...M.edges.map(e => e.count || 1));
+    assignPorts(M.edges);
     for (const e of M.edges) {
       const a = POS.get(e.from), b = POS.get(e.to); if (!a || !b) continue;
-      const w = 1 + 3 * Math.sqrt((e.count || 1) / maxC), col = EDGE[e.kind] || '#5d6b88';
-      const p = h('path', { class: 'link', d: edgePath(a, b), stroke: col, 'stroke-width': w.toFixed(1), fill: 'none', 'marker-end': 'url(#' + marker(defs, e.kind in EDGE ? e.kind : 'uses') + ')' }, eg);
+      const w = 1 + 2 * Math.sqrt((e.count || 1) / maxC), col = EDGE[e.kind] || '#5d6b88';
+      const p = h('path', { class: 'link', d: edgePath(a, b, e._p && e._p.a, e._p && e._p.b), stroke: col, 'stroke-width': w.toFixed(1), fill: 'none', 'marker-end': 'url(#' + marker(defs, e.kind in EDGE ? e.kind : 'uses') + ')' }, eg);
       h('title', {}, p, e.kind + (e.count > 1 ? ' \u00d7' + e.count : '') + (e.inferred ? ' (inferred)' : '') + '\n' + e.from + ' \u2192 ' + e.to);
       if (e.inferred) p.setAttribute('stroke-dasharray', '5 3');
       EDGES.push({ e, el: p });
