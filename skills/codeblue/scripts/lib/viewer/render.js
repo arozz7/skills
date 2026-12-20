@@ -13,8 +13,8 @@ function h(tag, attrs, parent, text) {
 }
 const marker = (defs, kind) => {
   const id = 'ah-' + kind; if (defs.querySelector('#' + id)) return id;
-  const m = h('marker', { id, markerWidth: 11, markerHeight: 11, refX: 9.5, refY: 5, orient: 'auto-start-reverse', markerUnits: 'userSpaceOnUse' }, defs);
-  h('path', { d: 'M0,.8 L10.5,5 L0,9.2 L2.8,5 z', fill: EDGE[kind] || '#7b808a', stroke: 'none' }, m); return id; // swept arrowhead
+  const m = h('marker', { id, markerWidth: 26, markerHeight: 26, refX: 24, refY: 13, orient: 'auto-start-reverse', markerUnits: 'userSpaceOnUse' }, defs);
+  h('path', { d: 'M0,1 L25.5,13 L0,25 L6.5,13 z', fill: EDGE[kind] || '#a3aab6', stroke: 'none' }, m); return id; // swept arrowhead
 };
 
 // ----- overlays: an extra ring/bar on cards -----
@@ -141,7 +141,7 @@ function draw() {
     assignPorts(drawn);
     for (const e of drawn) {
       const a = POS.get(e.from), b = POS.get(e.to); if (!a || !b) continue;
-      const w = 1 + 2 * Math.sqrt((e.count || 1) / maxC), col = EDGE[e.kind] || '#7b808a';
+      const w = 1 + 2 * Math.sqrt((e.count || 1) / maxC), col = EDGE[e.kind] || '#a3aab6';
       const p = h('path', { class: 'link', style: 'color:' + col, d: edgePath(a, b, e._p && e._p.a, e._p && e._p.b), stroke: col, 'stroke-width': w.toFixed(1), fill: 'none', 'marker-end': 'url(#' + marker(defs, e.kind in EDGE ? e.kind : 'uses') + ')' }, eg);
       h('title', {}, p, e.kind + (e.count > 1 ? ' \u00d7' + e.count : '') + (e.inferred ? ' (inferred)' : '') + '\n' + e.from + ' \u2192 ' + e.to);
       if (e.inferred) p.setAttribute('stroke-dasharray', '5 3');

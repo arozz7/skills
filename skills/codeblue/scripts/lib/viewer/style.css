@@ -29,7 +29,7 @@ button.on{background:var(--hi);color:#14161c;border-color:var(--hi)} button smal
 .band{fill:rgba(140,140,150,.06);stroke:rgba(140,140,150,.12)} .bandlabel{fill:var(--mut);font-weight:700;letter-spacing:.08em}
 .node{cursor:pointer} .node text{pointer-events:none;fill:var(--fg)} .node .card{transition:stroke-width .1s} .node:hover .card{stroke-width:2.6}
 .node.sel .card{stroke:var(--hi)!important;stroke-width:3} .node.dim{opacity:.16} .node.ghost{opacity:.55} .sub{fill:var(--mut)!important}
-.cardbg{fill:var(--panel)} .link{opacity:.32;transition:opacity .18s} .link.hi{opacity:1;stroke-width:2.4;stroke-dasharray:8 5;animation:flow .9s linear infinite} .link.dim{opacity:.05} .seqlabel{fill:var(--mut)}
+.cardbg{fill:var(--panel)} .link{opacity:.5;transition:opacity .18s} .link.hi{opacity:1;stroke-width:2.4;stroke-dasharray:8 5;animation:flow .9s linear infinite} .link.dim{opacity:.05} .seqlabel{fill:var(--mut)}
 @keyframes flow{to{stroke-dashoffset:-13}} .node{transition:opacity .18s}
 @media (prefers-reduced-motion:reduce){.link.hi{animation:none;stroke-dasharray:none} .link,.node{transition:none}}
 .lod0 .label,.lod0 .detail,.lod0 .sub{display:none} .lod1 .detail,.lod1 .sub{display:none} .lod1 .node .label{font-size:15px;font-weight:700}
