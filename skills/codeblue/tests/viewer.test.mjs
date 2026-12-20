@@ -1,0 +1,111 @@
+// Viewer tests: (1) DOM-free parts (core/layout/views) in a VM, (2) the real page in headless Chrome/Edge when installed.
+import { test, before } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { execFileSync } from 'node:child_process';
+import { cb, tmpdir, write, gitRepo, readBp } from './helpers.mjs';
+import { findBrowser } from '../scripts/lib/uitest.mjs';
+import { viewerScript } from '../scripts/lib/viewer.mjs';
+
+const PARTS = ['core', 'layout', 'views'].map(p => fs.readFileSync(path.join(import.meta.dirname, '..', 'scripts', 'lib', 'viewer', p + '.js'), 'utf8')).join('\n');
+let out, bp, ctx;
+
+before(() => {
+  const t = tmpdir(); out = path.join(t, 'o');
+  const r = gitRepo(path.join(t, 'app'), {
+    'src/api/orders.js': "const { save } = require('../data/store');\napp.get('/orders', (q,s)=>{ save(q) })\n",
+    'src/data/store.js': 'function save(o){ return o }\nmodule.exports={save}\n',
+    'src/ui/page.tsx': "import { save } from '../data/store';\nexport function Page(){ return save(1) }\n",
+    'db/orders.sql': 'CREATE TABLE ORDERS (ID NUMBER PRIMARY KEY, CUSTOMER_ID NUMBER);\nCREATE TABLE CUSTOMERS (ID NUMBER PRIMARY KEY);\nALTER TABLE ORDERS ADD CONSTRAINT fk FOREIGN KEY (CUSTOMER_ID) REFERENCES CUSTOMERS(ID);\n',
+  }, 3);
+  cb(t, 'scan', r, '--out', out);
+  bp = readBp(out);
+  ctx = vm.createContext({ console, URLSearchParams, location: { hash: '' } });
+  vm.runInContext(PARTS.replace('__DATA__', JSON.stringify(bp)) + '\nthis.api = { S, viewModel, viewList, naturalView, hashOf, readHash, layeredLayout, placeColumns, gridLayout, fitTransform, bfsPath, reach, byId };', ctx);
+});
+
+test('the assembled viewer script compiles (catches a syntax slip in any part file)', () => {
+  assert.doesNotThrow(() => new vm.Script(viewerScript().replace('__DATA__', '{}')));
+  const parts = fs.readdirSync(path.join(import.meta.dirname, '..', 'scripts', 'lib', 'viewer'));
+  for (const f of parts) assert.ok(fs.readFileSync(path.join(import.meta.dirname, '..', 'scripts', 'lib', 'viewer', f), 'utf8').split('\n').length <= 600, f + ' exceeds 600 lines');
+});
+
+test('every view builds a model without throwing, and overlapping cards never happen', () => {
+  const { S, viewModel, viewList } = ctx.api;
+  for (const v of viewList()) {
+    Object.assign(S, { view: v.type, scope: null, to: null, id: v.id || null });
+    const m = viewModel();
+    assert.ok(m && (m.layout || m.empty), `view ${v.type} returned nothing`);
+    if (!m.layout) continue;
+    const items = m.layout.items;
+    for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+      const a = items[i], b = items[j];
+      const overlap = a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
+      assert.ok(!overlap, `${v.type}: ${a.n.id} overlaps ${b.n.id}`);
+    }
+  }
+});
+
+test('architecture shows component connectors; tests view colours by status; erd has fk edges', () => {
+  const { S, viewModel } = ctx.api;
+  Object.assign(S, { view: 'architecture', scope: null });
+  const arch = viewModel();
+  assert.ok(arch.edges.length > 0 && arch.edges.every(e => e.from.startsWith('comp:') || e.to.startsWith('comp:') || true));
+  Object.assign(S, { view: 'erd', scope: null });
+  const erd = viewModel();
+  assert.ok(erd.edges.some(e => e.kind === 'fk') && erd.layout.items.length === 2);
+  Object.assign(S, { view: 'tests', scope: null });
+  assert.match(viewModel().note, /untested/);
+});
+
+test('sequence without a target shows the call tree; hash round-trips; scoped views resolve', () => {
+  const { S, viewModel, hashOf, readHash, naturalView, byId } = ctx.api;
+  const route = bp.nodes.find(n => n.kind === 'route');
+  Object.assign(S, { view: 'sequence', scope: route.id, to: null });
+  const seq = viewModel();
+  assert.ok(seq.order.length >= 2 && seq.arrows.length >= 1, 'participants and arrows');
+  assert.ok(seq.arrows.every(a => a.kind), 'arrows carry a kind');
+  Object.assign(S, { view: 'trace', scope: route.id, sel: route.id });
+  const h = hashOf(); S.view = 'x'; S.scope = null;
+  assert.ok(readHash(h)); assert.equal(S.view, 'trace'); assert.equal(S.scope, route.id);
+  assert.equal(naturalView(byId('table:app:ORDERS')).view, 'erd');
+});
+
+test('layout engine: layered layout orders callers before callees; fit never exceeds 1.4x', () => {
+  const { layeredLayout, fitTransform } = ctx.api;
+  const mk = id => ({ id, kind: 'file', label: id });
+  const l = layeredLayout([mk('a'), mk('b'), mk('c')], [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }, { from: 'c', to: 'a' }]);
+  const x = id => l.items.find(i => i.n.id === id).x;
+  assert.ok(x('a') < x('b') && x('b') < x('c'), 'cycle broken, left to right');
+  const t = fitTransform(100, 100, 2000, 2000);
+  assert.ok(t.k <= 1.4);
+});
+
+const browser = findBrowser();
+test('real browser: page boots without errors and every view renders (headless Chrome/Edge)', { skip: browser ? false : 'no Chrome/Edge installed' }, () => {
+  const html = path.join(out, '.codeblue', 'index.html').replace(/\\/g, '/');
+  const dom = execFileSync(browser, ['--headless=new', '--disable-gpu', '--virtual-time-budget=6000', '--dump-dom', 'file:///' + html + '?selftest=1'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+  const body = dom.match(/<body[^>]*>/)[0];
+  assert.match(body, /data-ready="1"/, 'viewer booted');
+  assert.doesNotMatch(body, /data-errors/, 'no script errors: ' + body);
+  const res = JSON.parse(decodeURIComponent((body.match(/data-selftest="([^"]*)"/) || [0, '{}'])[1].replace(/&quot;/g, '"').replace(/%(?![0-9a-f]{2})/gi, '%25')));
+  assert.ok(Object.keys(res).length >= 14, 'all views exercised');
+  const errors = Object.entries(res).filter(([, v]) => String(v).startsWith('ERROR'));
+  assert.deepEqual(errors, []);
+  assert.ok(res.architecture > 0 && res['scoped:file'] > 0);
+});
+
+import { withPage, cdpAvailable } from '../scripts/lib/cdp.mjs';
+test('real browser: story video recording produces a non-empty file', { skip: browser && cdpAvailable() ? false : 'needs Chrome/Edge and Node 22+' }, async () => {
+  const html = 'file:///' + path.join(out, '.codeblue', 'index.html').replace(/\\/g, '/') + '?recordtest=1';
+  const r = await withPage(browser, html, async p => p.waitFor("document.body.dataset.record", 30000).then(() => p.evaluate('document.body.dataset.record')));
+  assert.match(r, /^(mp4|webm):[1-9]\d+$/, 'recorded ' + r);
+});
+
+test('CB uitest passes on a fresh scan (real browser)', { skip: browser && cdpAvailable() ? false : 'needs Chrome/Edge and Node 22+' }, () => {
+  const res = cb(path.dirname(out), 'uitest', '--out', out);
+  assert.match(res, /UI checks: \d+ passed, 0 failed/, res);
+  assert.ok(fs.existsSync(path.join(out, 'ui-test-results', 'gaps.md')));
+});

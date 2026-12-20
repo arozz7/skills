@@ -31,6 +31,7 @@ Skills are activated automatically by Claude Code based on context. Invoke with 
 | `/tz-skills:game-ui-design` | Design a video game's HUD, menus and other UI, in any engine |
 | `/tz-skills:game-ui-assets` | Generate or prepare a game's UI art so it fits together and can be used in the engine |
 | `/tz-skills:game-ui-review` | Read-only review of a game's UI for clutter, readability, input and flashing safety |
+| `/tz-skills:codeblue` | Scan one or many repos into an interactive blueprint: stack assessment, architecture/ERD/Control-M/trace views, security grade, stories, decks, video ([details](skills/codeblue/SKILL.md)) |
 | `/tz-skills:knowledge-wiki` | Persistent, security-first project knowledge wiki maintained by the agent; harness-independent ([details](skills/knowledge-wiki/README.md)) |
 
 ## Commands (Slash Commands)
@@ -97,6 +98,7 @@ tz-skills/
 │   ├── game-ui-design/
 │   ├── game-ui-assets/
 │   ├── game-ui-review/
+│   ├── codeblue/            # SKILL.md, scripts/ (zero-dependency CLI + viewer), references/, tests/
 │   └── knowledge-wiki/      # SKILL.md, SECURITY.md, references/, templates/, scripts/, tests/
 ├── aiChangeLog/             # Per-phase change records
 ├── rules/                   # Source rules (for Antigravity/Gemini agents)

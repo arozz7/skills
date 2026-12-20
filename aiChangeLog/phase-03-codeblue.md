@@ -1,0 +1,69 @@
+# Phase — CodeBlue skill (codebase blueprints)
+
+Created the CodeBlue skill: a zero-dependency codebase-blueprint CLI and viewer.
+
+## Created
+- `skills/codeblue/SKILL.md` — skill contract: workflow, diagram-type table, viewer cheat-sheet, recent-work/AI review, test coverage, security, trace/walk/stories, uitest, DB/Control-M, sharing, references, limits.
+- `skills/codeblue/scripts/codeblue.mjs` — zero-dependency Node CLI: `scan digest query validate build render present stories explain publish refresh serve recent security`.
+- `skills/codeblue/scripts/lib/scanner.mjs` — regex static scanner (JS/TS, Python, Java/Kotlin/C#, SQL, Prisma, YAML/k8s), layer inference, import/call resolution.
+- `skills/codeblue/scripts/lib/graph.mjs` — blueprint load/save, overlay merge, node-id conventions, BFS trace, redaction, grading.
+- `skills/codeblue/scripts/lib/history.mjs` — git sessions, AI-trailer detection, shallow-clone warning, uncommitted files.
+- `skills/codeblue/scripts/lib/security.mjs` — 20-rule secret/PII/injection scan, redacted snippets, test/doc severity drops, `codeblue-ignore`.
+- `skills/codeblue/scripts/lib/render.mjs` — static SVG diagrams + sequence renderer.
+- `skills/codeblue/scripts/lib/viewer.mjs` + `viewer.html` — self-contained interactive viewer (semantic zoom, drill-down, search, walk, trace, stories, PNG/SVG/JSON export, themes).
+- `skills/codeblue/scripts/lib/reports.mjs` — digest, query, validate, explain, publish/zip.
+- `skills/codeblue/references/` — overlay.md, explain.md, multi-repo.md, security.md, sharing-and-refresh.md, blueprint-schema.md, ui-testing.md, database-and-scheduling.md.
+- `skills/codeblue/tests/codeblue.test.mjs` — 6 node:test suites (scan, overlay round-trip, query, security redaction, render, digest/stories). All passing.
+
+## Field-tuning pass (tested against a private 186-file Rust + Python repo)
+- Added Rust support: `use`/`mod` imports resolved to in-repo `.rs` files (`crate::`/`super::`), fn/struct/enum/trait symbols, axum `.route("…", get(…))` + `#[get("…")]` routes (40 routes found in the test repo), external crates as `pkg:cargo:*` (std/core/alloc excluded).
+- Python imports now `pkg:py:*` instead of mislabelled `pkg:npm:*`.
+- Placeholder hosts (`localhost`, `example.*`, `*.test`, bare IPs) filtered from `ext:` nodes — cut externals from 16 noisy to 6 real.
+- Fixed git session parsing: `%x1f` escapes (raw 0x1F mangled by shell), `%x1e` record separator (multiline `%b` bodies polluted file lists and created empty sessions), `--since 60d` normalized to `60 days ago` (git approxidate unreliable here), AI detection matches trailer values (`Co-Authored-By: Claude …`). the test repo: 27 sessions / 15 AI-assisted.
+- Security: only secret-shaped rules redact snippets; code-sink rules (weak-crypto etc.) show the match — `***` snippets were useless.
+- Viewer: embedded blueprint JSON escapes `<`/`>` (a `</script>` in scanned code would break the page) and uses a function replacer so `$`-patterns in code are safe.
+
+## Viewer v2 + Engram (graphify) integration (same session)
+- **Viewer rewrite** — fixed the dropdown bug (most view types rendered nothing; `render()` reset the select). Now: real per-view layouts (tree/timeline/sequence-lifelines/waterfall-depth/trace-impact columns), hover neighbour highlighting, kind legend, drill-down, header shows **CodeBlue — <repos>** (also in `document.title` and SVG exports). Headless smoke test exercises all 14 views + scoped variants (`tests/viewer-smoke.mjs`).
+- **Engram adapter** — `CB scan --engram` runs `engram extract` (tree-sitter AST) into `<out>/.codeblue/engram-work` and merges nodes/edges (`imports/contains/calls/method/inherits/references/uses`) marked `source: engram`. the test repo: +2,002 nodes / +4,286 AST edges (1,633 real call edges). Engram optional; CodeBlue stays zero-dep and skips gracefully.
+- Fixed: repeatable `--exclude`, option-aware positional parsing, engram nested `.engram/.engram` fragment path, non-zero exit on non-code corpus files still yields the AST fragment, null-id engram nodes skipped.
+- Side effect to clean up (user approval needed): the test repo's `.engram/` folder was created by an early test run before workDir was redirected.
+
+## Rich cards + facts/test coverage (same session)
+- **`scripts/lib/enrich.mjs`** — build-time per-node facts: lines, complexity (branch heuristic), fan-in/out, symbol count, commits + last-touched, AI-assisted %, hotspot, and test-coverage status via naming-convention mapping (`FooTest.java→Foo`, `test_foo.py→foo`, `foo.spec.ts→foo`, `foo_tests.rs→foo`, `__tests__/`) + 3-hop indirect reachability.
+- **Cards** now show: name, relative path, summary, `N sym · in X / out Y · C commits · age`, and a test badge (✓ tested / ! indirect / ✗ untested) plus 🤖 AI% — like the reference UI.
+- **Side panel** rebuilt: OPEN IN DIAGRAM quick buttons, FACTS table, TESTS list (direct/indirect tags), CONTAINS, USED BY / DEPENDS ON grouped by relation (click to walk), HISTORY (recent sessions with AI badge).
+- Fixed along the way: `file:<repo>/<path>` id parsing (repo is segment 0; rel path is slice(1)), facts now persisted into blueprint.json on both scan and build.
+- **Skips implemented:** per-method coverage (`withMethodTests` — symbols inside directly-tested files get ✓/✗ badges when their name appears in the test sources; the test repo: 279/961), minimap (bottom-left overview + viewport rect, click to jump), path tool (toolbar `path` button → pick two cards → BFS shortest path highlighted + hop count in status bar). 8/8 unit tests green.
+- Deleted stray the test repo's `.engram/` folder (user-approved).
+- **Left navigation panel** (multi-repo ready) — collapsible sections built from the blueprint: REPOSITORIES, COMPONENTS, ENTRY POINTS, DATABASE ASSETS, TOPICS & QUEUES, EXTERNAL SERVICES, PACKAGES, STORIES, TEST COVERAGE — each item click scopes the graph and opens the right view (repo→architecture, route→trace, table→erd, else module).
+- **Right-click context menu on cards** — open in module/class/workflow/sequence/tests/trace/waterfall, drill into, path from here, trace to…, walk from here, copy node id / copy as markdown.
+- **Sticky selection** — clicking a card now holds the neighbour highlight (like hover) until another card is clicked, the background is clicked, or Esc is pressed.
+- **Repo overview panel** — selecting the top-level repo card (or its nav entry) shows PROJECT OVERVIEW: components/files/symbols/LOC/entry points/sessions/AI%, LAYERS breakdown, TEST COVERAGE bar (direct/indirect/untested), top COMPONENTS and ENTRY POINTS (click to jump), HOTSPOTS.
+
+## Deferred (documented as contracts in references/, not faked)
+- (all of the above were implemented in Phase 3b below)
+---
+
+# Phase 3b — Hardening, stack assessment, enterprise flags, UI (plan, approved by user "then proceed")
+
+Review of 2026-12-19 found SKILL.md documented features the CLI lacked. Decision: **implement the flags, don't cut them**, add a proper repo **stack assessment**, and upgrade the viewer UX. Database and scheduler features are tested only against hand-written synthetic fixtures.
+
+| Phase | Work | Tests first |
+|-------|------|-------------|
+| 0 | Snapshot; doc-contract test (`tests/contract.test.mjs`): every documented command/flag exists in HELP and is read by code | contract test red list = checklist |
+| 1 | Fixes: `--deepen` guard, engram dangling edges, `--exclude` globs, security false positives + `.gitignore` + score, Rust `#[cfg(test)]`, merge-commit sessions, comp ids, `--type/--scope/--view-file` | one failing test per fix |
+| 2 | `lib/stack.mjs` stack assessment: languages, frameworks, DBs, schedulers, CI/IaC, test frameworks, coverage reports; recommended flags in digest + viewer + SKILL.md workflow | fixture repos per stack |
+| 3 | `--controlm`, Oracle/PL-SQL lineage, `--coverage` (JaCoCo/lcov/cobertura), `--full`/auto-lite, `refresh --pull`, `publish --host`, `auto-*` stories | synthetic fixtures |
+| 4 | Viewer: split `viewer.html` (>600 lines) into parts joined at build; fit-to-view, component edges, search/filter, breadcrumbs, keyboard help, minimap, saved views, better panels | headless-browser tests |
+| 5 | `uitest` (optional Playwright, detected like engram, skips cleanly) and WebM/MP4 | skip-path test |
+
+
+## Phase 3b — outcome
+Implemented: all documented flags (doc-contract test enforces it), stack assessment (`lib/stack.mjs`, `references/stack-assessment.md`), Oracle/PL-SQL + service→DB lineage (`dbscan.mjs`), `--controlm` (`controlm.mjs`), `--coverage` (`coverage.mjs`), auto-lite/`--full`, `refresh --pull/--publish`, `publish --host/--zip/--strip`, auto stories and slide decks, security rewrite (gitignore-aware, masking, score), a rebuilt viewer (`lib/viewer/` parts: fit-to-view, component connectors, search palette, filters, overlays, minimap, breadcrumbs, shortcuts, deep links, stack panel, video export), and `CB uitest` over the DevTools protocol (zero install; Playwright was not used).
+
+Tests: `node --test tests/` — 41 pass (contract, fixes, stack/DB, viewer VM + real headless browser, uitest, video). All fixtures synthetic.
+
+Moved/split: viewer HTML (772 lines) → `lib/viewer/{shell.html,style.css,core.js,layout.js,views.js,render.js,ui.js,story.js}`, joined by `lib/viewer.mjs`. `codeblue.mjs` → router + `lib/cmd-scan.mjs`, `lib/cmd-misc.mjs`.
+Removed (confirmed): the unused `scripts/lib/viewer.html`.
+Not implemented (listed under "Planned" in SKILL.md): call-edge parsing for Go/Ruby/PHP/Swift/C++, Control-M calendars/resources/variables, other schedulers.

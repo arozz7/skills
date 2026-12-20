@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CodeBlue — blueprint</title>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<div id="top">
+  <span id="brand">CodeBlue <small id="repos"></small></span>
+  <button id="viewBtn" title="Switch diagram type">Architecture</button>
+  <button id="searchBtn" title="Search (/ or Ctrl+K)">Search nodes, views, stories&hellip;<kbd>/</kbd></button>
+  <button id="filterBtn">Filter</button><button id="overlayBtn">Overlay</button>
+  <button id="walkBtn" title="Walk: hop between connected cards (W)">Walk</button><button id="pathBtn" title="Path between two cards (P)">Path</button>
+  <span class="sp"></span>
+  <button id="storyBtn">Stories</button><button id="presentBtn">Present</button><button id="exportBtn">Export <small>&#9662;</small></button>
+  <button id="themeBtn" title="Theme (T)">&#9728;</button><button id="backBtn" title="Back (Backspace)">&#8630;</button><button id="helpBtn" title="Shortcuts (?)">?</button>
+</div>
+<div id="nav"><input id="navq" placeholder="Filter the list&hellip;" aria-label="Filter navigation"><div id="navlist"></div></div>
+<div id="stage">
+  <svg id="canvas" role="application" aria-label="Interactive diagram"></svg>
+  <div id="title"></div><div id="legend"></div><div id="empty"></div>
+  <div id="zoomctl"><button id="zoomOut" title="Zoom out (-)">&minus;</button><span id="zoomPct">100%</span><button id="zoomIn" title="Zoom in (+)">+</button><button id="fitBtn" title="Fit to screen (0)">Fit</button></div>
+  <canvas id="mini" width="190" height="120" title="Minimap: click to jump"></canvas>
+</div>
+<div id="status"><span id="crumbs"></span><span id="counts"></span></div>
+<div id="side"></div><div id="walk"></div>
+<div id="story"><div id="stBar"></div><b id="stTitle"></b><div id="stText"></div><div class="sstep"><button id="prevBtn">&#9664; Prev</button><button id="nextBtn">Next &#9654;</button><button id="autoBtn">Auto</button><button id="endBtn">End (Esc)</button></div></div>
+<div id="palette"><div id="pbox"><input id="pq" placeholder="Search files, routes, tables, symbols, views, stories&hellip;" aria-label="Search" autocomplete="off"><div id="presults"></div></div></div>
+<div id="help"><div id="helpbox"><div class="shead"><b>Keyboard &amp; mouse</b><button class="x" onclick="document.getElementById('help').classList.remove('on')">&times;</button></div><div id="helpList"></div></div></div>
+<div id="toast" role="status"></div>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+// ===== render: SVG drawing, pan/zoom, level of detail, highlight, minimap =====
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('canvas');
+const T = { k: 1, x: 0, y: 0 };
+let M = null, VP = null, EL = new Map(), EDGES = [], ADJ = new Map(), POS = new Map(), fitK = 1, hoverId = null, cooldown = 0;
+
+function h(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const marker = (defs, kind) => {
+  const id = 'ah-' + kind; if (defs.querySelector('#' + id)) return id;
+  const m = h('marker', { id, markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: 'auto', markerUnits: 'userSpaceOnUse' }, defs);
+  h('path', { d: 'M0,0 L8,4 L0,8 z', fill: EDGE[kind] || '#5d6b88' }, m); return id;
+};
+
+// ----- overlays: an extra ring/bar on cards -----
+let SECURITY_FILES = null;
+function overlayInfo(n) {
+  const f = n.facts || {}, o = S.overlay;
+  if (o === 'recent' && f.lastTouched && (Date.now() - new Date(f.lastTouched)) < 14 * 864e5) return { c: '#e0af68', w: 2.6 };
+  if (o === 'ai' && f.aiShare >= 50 && f.commits) return { c: '#bb9af7', w: 2.6 };
+  if (o === 'security') {
+    SECURITY_FILES = SECURITY_FILES || new Set(((BP.meta.security && BP.meta.security.top) || []).flatMap(t => Object.keys(BP.meta.repoDirs || {}).map(r => 'file:' + r + '/' + t.file)));
+    if (SECURITY_FILES.has(n.id)) return { c: '#f7768e', w: 2.8 };
+  }
+  if (o === 'hotspot' && f.hotspot > 0) return { c: '#ff9e64', w: 1.2 + Math.min(4, f.hotspot * 4) };
+  if (o === 'coverage' && f.testStatus && f.testStatus !== 'test') return { c: { direct: '#9ece6a', indirect: '#e0af68', untested: '#f7768e' }[f.testStatus], w: 2.4 };
+  return null;
+}
+
+function cardGroup(it, parent) {
+  const n = it.n, c = color(n), g = h('g', { class: 'node' + (it.ghost ? ' ghost' : ''), 'data-id': n.id, tabindex: 0, role: 'button', 'aria-label': (KIND[n.kind] || ['', n.kind])[1] + ' ' + n.label }, parent);
+  const ov = overlayInfo(n);
+  h('rect', { class: 'card', x: it.x, y: it.y, width: it.w, height: it.h, rx: 8, fill: c + '1c', stroke: ov ? ov.c : c, 'stroke-width': ov ? ov.w : 1.2 }, g);
+  h('rect', { x: it.x, y: it.y, width: 4, height: it.h, rx: 2, fill: c }, g);
+  if (S.overlay === 'coverage' && n.facts && n.facts.testStatus && n.facts.testStatus !== 'test') h('rect', { x: it.x + 4, y: it.y, width: it.w - 4, height: 3, fill: ov.c }, g);
+  const lbl = h('text', { class: 'label', x: it.x + 12, y: it.y + (it.small ? 18 : 21), 'font-size': it.small ? 11 : 12.5, 'font-weight': 600 }, g, short(n.label, it.small ? 20 : 28));
+  h('title', {}, lbl, n.id);
+  if (it.small) {
+    const f = n.facts || {};
+    if (f.coverage) h('text', { class: 'detail', x: it.x + 12, y: it.y + 34, 'font-size': 9.5, fill: '#8a93a6' }, g, f.coverage.pct + '% covered');
+    else if (n.kind === 'session') h('text', { class: 'detail', x: it.x + 12, y: it.y + 34, 'font-size': 9.5, fill: '#8a93a6' }, g, (n.ai ? '\u{1F916} ' : '') + (n.date || ''));
+    else if (f.testStatus) h('text', { class: 'detail', x: it.x + 12, y: it.y + 34, 'font-size': 9.5, fill: '#8a93a6' }, g, { direct: '\u2713 tested', indirect: '! indirect', untested: '\u2717 untested', test: 'test file' }[f.testStatus]);
+    if (f.testStatus === 'untested') h('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: 8, fill: '#f7768e18' }, g);
+    if (f.testStatus === 'direct') h('rect', { x: it.x, y: it.y, width: it.w, height: it.h, rx: 8, fill: '#9ece6a14' }, g);
+    return g;
+  }
+  const sub = n.kind === 'file' ? relPath(n) : n.kind === 'comp' ? (n.layer || '') : n.kind === 'route' ? 'entry point' : n.kind === 'table' ? (n.schema || 'table') : n.kind === 'session' ? (n.date + ' \u00b7 ' + (n.author || '')) : n.kind === 'job' ? (n.folder || '') : (KIND[n.kind] || [0, n.kind])[1];
+  h('text', { class: 'label sub', x: it.x + 12, y: it.y + 37, 'font-size': 10, fill: '#8a93a6' }, g, short(sub, 38));
+  const f = n.facts || {}, bits = [];
+  if (n.kind === 'comp') { const nf = BP.nodes.filter(x => x.comp === n.id).length; bits.push(nf + ' files'); }
+  if (f.symbols) bits.push(f.symbols + ' sym'); if (f.fanIn || f.fanOut) bits.push('\u2190' + (f.fanIn || 0) + ' \u2192' + (f.fanOut || 0));
+  if (f.commits) bits.push(f.commits + ' commits \u00b7 ' + ago(f.lastTouched));
+  if (n.kind === 'job' && n.command) bits.push(short(n.command, 30));
+  if (n.summary) h('text', { class: 'detail', x: it.x + 12, y: it.y + 51, 'font-size': 9.5, fill: color(n) }, g, short(n.summary, 36));
+  else if (bits.length) h('text', { class: 'detail', x: it.x + 12, y: it.y + 51, 'font-size': 9.5, fill: color(n) }, g, short(bits.join(' \u00b7 '), 38));
+  if (f.testStatus && f.testStatus !== 'test') {
+    const b = { direct: ['\u2713', '#9ece6a'], indirect: ['!', '#e0af68'], untested: ['\u2717', '#f7768e'] }[f.testStatus];
+    h('circle', { class: 'detail', cx: it.x + it.w - 14, cy: it.y + 14, r: 8, fill: b[1] + '33', stroke: b[1], 'stroke-width': 1 }, g);
+    h('text', { class: 'detail', x: it.x + it.w - 14, y: it.y + 18, 'font-size': 10, 'text-anchor': 'middle', fill: b[1] }, g, b[0]);
+  }
+  if (f.aiShare >= 50 && f.commits) h('text', { class: 'detail', x: it.x + it.w - 8, y: it.y + it.h - 8, 'font-size': 9, 'text-anchor': 'end', fill: '#bb9af7' }, g, '\u{1F916} ' + f.aiShare + '%');
+  if (n.kind === 'session' && n.ai) h('text', { class: 'detail', x: it.x + it.w - 8, y: it.y + 16, 'font-size': 11, 'text-anchor': 'end' }, g, '\u{1F916}');
+  return g;
+}
+
+function erdGroup(it, parent) {
+  const n = it.n, c = color(n), g = h('g', { class: 'node', 'data-id': n.id, tabindex: 0 }, parent);
+  h('rect', { class: 'card', x: it.x, y: it.y, width: it.w, height: it.h, rx: 8, fill: '#161b23', stroke: c, 'stroke-width': 1.3 }, g);
+  h('rect', { x: it.x, y: it.y, width: it.w, height: 26, rx: 8, fill: c + '33' }, g);
+  h('text', { class: 'label', x: it.x + 10, y: it.y + 17, 'font-size': 12, 'font-weight': 700 }, g, short(n.label, 24) + (n.isView ? ' (view)' : ''));
+  (n.columns || []).slice(0, 12).forEach((col, i) => {
+    const y = it.y + 42 + i * 15;
+    if (col.pk) h('text', { class: 'detail', x: it.x + 8, y, 'font-size': 9, fill: '#e0af68', 'font-weight': 700 }, g, 'PK');
+    if (col.fk) h('text', { class: 'detail', x: it.x + 8, y, 'font-size': 9, fill: '#ff9e64', 'font-weight': 700 }, g, 'FK');
+    h('text', { class: 'detail', x: it.x + 26, y, 'font-size': 10.5 }, g, short(col.name, 18));
+    h('text', { class: 'detail', x: it.x + it.w - 8, y, 'font-size': 9.5, 'text-anchor': 'end', fill: '#8a93a6' }, g, short(col.type || '', 14));
+  });
+  if ((n.columns || []).length > 12) h('text', { class: 'detail', x: it.x + 10, y: it.y + it.h - 6, 'font-size': 9, fill: '#8a93a6' }, g, '+' + (n.columns.length - 12) + ' more');
+  return g;
+}
+
+function edgePath(a, b) {
+  const sameCol = Math.abs(a.x - b.x) < 8;
+  if (sameCol) { const x = a.x + a.w, y1 = a.y + a.h / 2, y2 = b.y + b.h / 2, bulge = 34 + Math.min(80, Math.abs(y1 - y2) / 6); return `M${x},${y1} C${x + bulge},${y1} ${x + bulge},${y2} ${x},${y2}`; }
+  const fwd = b.x > a.x; const x1 = fwd ? a.x + a.w : a.x, x2 = fwd ? b.x : b.x + b.w, y1 = a.y + a.h / 2, y2 = b.y + b.h / 2, mx = (x1 + x2) / 2;
+  return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+}
+
+function draw() {
+  svg.innerHTML = ''; EL = new Map(); EDGES = []; ADJ = new Map(); POS = new Map();
+  const empty = document.getElementById('empty');
+  if (!M || M.empty || !M.layout) { empty.style.display = 'block'; empty.innerHTML = '<h3>' + esc((M && M.title) || 'Nothing to show') + '</h3><p>' + esc((M && M.empty) || 'No data for this view.') + '</p>'; setStatus(); drawMini(); return; }
+  empty.style.display = 'none';
+  const defs = h('defs', {}, svg); VP = h('g', { id: 'vp' }, svg);
+  const L = M.layout;
+  for (const b of L.bands) { h('rect', { class: 'band', x: b.x, y: b.y, width: b.w, height: b.h, rx: 12 }, VP); if (b.label) h('text', { class: 'bandlabel', x: b.x + 14, y: b.y + 30, 'font-size': 11 }, VP, b.label); }
+  L.items.forEach(i => POS.set(i.n.id, i));
+  if (M.kind === 'sequence') drawSequence(VP); else if (M.kind === 'waterfall') drawWaterfall(VP);
+  else {
+    const eg = h('g', { class: 'edges' }, VP);
+    const maxC = Math.max(1, ...M.edges.map(e => e.count || 1));
+    for (const e of M.edges) {
+      const a = POS.get(e.from), b = POS.get(e.to); if (!a || !b) continue;
+      const w = 1 + 3 * Math.sqrt((e.count || 1) / maxC), col = EDGE[e.kind] || '#5d6b88';
+      const p = h('path', { class: 'link', d: edgePath(a, b), stroke: col, 'stroke-width': w.toFixed(1), fill: 'none', 'marker-end': 'url(#' + marker(defs, e.kind in EDGE ? e.kind : 'uses') + ')' }, eg);
+      h('title', {}, p, e.kind + (e.count > 1 ? ' \u00d7' + e.count : '') + (e.inferred ? ' (inferred)' : '') + '\n' + e.from + ' \u2192 ' + e.to);
+      if (e.inferred) p.setAttribute('stroke-dasharray', '5 3');
+      EDGES.push({ e, el: p });
+      (ADJ.get(e.from) || ADJ.set(e.from, new Set()).get(e.from)).add(e.to); (ADJ.get(e.to) || ADJ.set(e.to, new Set()).get(e.to)).add(e.from);
+    }
+    const ng = h('g', { class: 'nodes' }, VP);
+    for (const it of L.items) { const g = M.kind === 'erd' ? erdGroup(it, ng) : cardGroup(it, ng); EL.set(it.n.id, g); wire(g, it.n); }
+  }
+  applyT(); applySel(); setStatus(); drawMini();
+}
+
+function wire(g, n) {
+  g.addEventListener('click', ev => { ev.stopPropagation(); onCard(n); });
+  g.addEventListener('dblclick', ev => { ev.stopPropagation(); drill(n); });
+  g.addEventListener('contextmenu', ev => { ev.preventDefault(); showCtx(ev, n); });
+  g.addEventListener('mouseenter', () => { hoverId = n.id; highlight(n.id); });
+  g.addEventListener('mouseleave', () => { hoverId = null; applySel(); });
+  g.addEventListener('keydown', ev => { if (ev.key === 'Enter') onCard(n); });
+}
+
+function highlight(id, set) {
+  const nb = set || new Set([id, ...(ADJ.get(id) || [])]);
+  EL.forEach((g, k) => g.classList.toggle('dim', !nb.has(k)));
+  EDGES.forEach(x => { const on = set ? set.has(x.e.from) && set.has(x.e.to) : x.e.from === id || x.e.to === id; x.el.classList.toggle('hi', on); x.el.classList.toggle('dim', !on); });
+}
+function applySel() {
+  EL.forEach(g => g.classList.remove('sel'));
+  if (S.sel && EL.has(S.sel)) { EL.get(S.sel).classList.add('sel'); highlight(S.sel); }
+  else { EL.forEach(g => g.classList.remove('dim')); EDGES.forEach(x => { x.el.classList.remove('hi', 'dim'); }); }
+}
+
+// ----- sequence & waterfall -----
+function drawSequence(parent) {
+  const order = M.order, CW = 200, x0 = 40, idx = new Map(order.map((n, i) => [n.id, i]));
+  const defs = svg.querySelector('defs');
+  order.forEach((n, i) => {
+    const x = x0 + i * CW, c = color(n), g = h('g', { class: 'node', 'data-id': n.id, tabindex: 0 }, parent);
+    h('rect', { class: 'card', x, y: 16, width: 170, height: 40, rx: 8, fill: c + '22', stroke: c, 'stroke-width': 1.3 }, g);
+    h('text', { class: 'label', x: x + 10, y: 40, 'font-size': 12, 'font-weight': 600 }, g, short(n.label, 22));
+    h('line', { x1: x + 85, y1: 56, x2: x + 85, y2: M.layout.height - 20, stroke: '#39445a', 'stroke-dasharray': '4 4' }, parent);
+    EL.set(n.id, g); wire(g, n); POS.set(n.id, { x, y: 16, w: 170, h: 40 });
+  });
+  M.arrows.forEach((a, i) => {
+    const y = 90 + i * 38, x1 = x0 + idx.get(a.from) * CW + 85, x2 = x0 + idx.get(a.to) * CW + 85, col = EDGE[a.kind] || '#e0af68';
+    const mk = marker(defs, a.kind in EDGE ? a.kind : 'uses');
+    if (x1 === x2) { h('path', { class: 'link', d: `M${x1},${y} h34 v14 h-34`, stroke: col, fill: 'none', 'stroke-width': 1.6, 'marker-end': 'url(#' + mk + ')' }, parent); }
+    else h('line', { class: 'link', x1, y1: y, x2, y2: y, stroke: col, 'stroke-width': 1.6, 'marker-end': 'url(#' + mk + ')', 'stroke-dasharray': a.inferred ? '5 3' : '' }, parent);
+    h('text', { class: 'seqlabel', x: (x1 + x2) / 2 + (x1 === x2 ? 40 : 0), y: y - 6, 'font-size': 10, 'text-anchor': 'middle' }, parent, a.kind + (a.inferred ? ' (inferred)' : ''));
+  });
+}
+function drawWaterfall(parent) {
+  const rows = M.rows, max = Math.max(...rows.map(r => (r.n.loc || (r.n.facts && r.n.facts.lines) || 40)), 40);
+  let t = 0;
+  rows.forEach((r, i) => {
+    const y = 20 + i * 34, c = color(r.n), len = Math.max(30, 380 * ((r.n.loc || (r.n.facts && r.n.facts.lines) || 40) / max));
+    const g = h('g', { class: 'node', 'data-id': r.n.id, tabindex: 0 }, parent);
+    h('text', { class: 'label', x: 16 + r.depth * 18, y: y + 17, 'font-size': 12 }, g, short(r.n.label, 30));
+    h('rect', { class: 'card', x: 330 + t, y: y + 4, width: len, height: 18, rx: 4, fill: c + '55', stroke: c }, g);
+    h('text', { class: 'detail', x: 336 + t, y: y + 17, 'font-size': 9.5 }, g, (r.n.loc || (r.n.facts && r.n.facts.lines) || '') + ' loc');
+    t += 18; EL.set(r.n.id, g); wire(g, r.n); POS.set(r.n.id, { x: 330 + t, y, w: len, h: 22 });
+  });
+}
+
+// ----- pan / zoom / fit -----
+function applyT() {
+  if (!VP) return;
+  VP.setAttribute('transform', `translate(${T.x},${T.y}) scale(${T.k})`);
+  svg.classList.toggle('lod0', T.k < 0.28); svg.classList.toggle('lod1', T.k >= 0.28 && T.k < 0.62);
+  document.getElementById('zoomPct').textContent = Math.round(T.k * 100) + '%';
+  drawMini();
+}
+function fit(animate = true) {
+  if (!M || !M.layout || !VP) return;
+  const r = svg.getBoundingClientRect(), t = fitTransform(M.layout.width, M.layout.height, r.width, r.height);
+  fitK = t.k; Object.assign(T, t);
+  if (animate) { VP.style.transition = 'transform .28s ease'; setTimeout(() => VP && (VP.style.transition = ''), 320); }
+  applyT();
+}
+function zoomAt(f, cx, cy) {
+  const r = svg.getBoundingClientRect(); cx = cx == null ? r.width / 2 : cx; cy = cy == null ? r.height / 2 : cy;
+  const k = Math.min(6, Math.max(0.03, T.k * f));
+  T.x = cx - (cx - T.x) * (k / T.k); T.y = cy - (cy - T.y) * (k / T.k); T.k = k; applyT();
+}
+function centerOn(id, k) {
+  const p = POS.get(id); if (!p) return;
+  const r = svg.getBoundingClientRect(); T.k = k || Math.max(T.k, 0.9);
+  T.x = r.width / 2 - (p.x + p.w / 2) * T.k; T.y = r.height / 2 - (p.y + p.h / 2) * T.k;
+  if (VP) { VP.style.transition = 'transform .3s ease'; setTimeout(() => VP && (VP.style.transition = ''), 340); } applyT();
+}
+let dragging = null;
+svg.addEventListener('mousedown', e => { if (e.button === 0 && !e.target.closest('.node')) dragging = { x: e.clientX - T.x, y: e.clientY - T.y, moved: false }; });
+addEventListener('mousemove', e => { if (dragging) { dragging.moved = true; T.x = e.clientX - dragging.x; T.y = e.clientY - dragging.y; applyT(); svg.classList.add('panning'); } });
+addEventListener('mouseup', () => { if (dragging && !dragging.moved) { S.sel = null; applySel(); closeSide(); } dragging = null; svg.classList.remove('panning'); });
+svg.addEventListener('wheel', e => {
+  e.preventDefault(); const r = svg.getBoundingClientRect();
+  zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+  // semantic zoom: zoom deep onto a card to enter it, zoom far out to go up a level
+  const now = Date.now(); if (now < cooldown) return;
+  if (T.k > Math.max(fitK * 6, 2.4) && hoverId && byId(hoverId) && ['comp', 'repo', 'file', 'route', 'table'].includes(byId(hoverId).kind)) { cooldown = now + 900; drill(byId(hoverId)); }
+  else if (T.k < fitK * 0.5 && S.scope && fitK > 0) { const up = parentView(S.view, S.scope); if (up) { cooldown = now + 900; go(up); toast('Zoomed out: back to ' + up.view); } }
+}, { passive: false });
+new ResizeObserver(() => { if (M && M.layout) drawMini(); }).observe(svg);
+
+// ----- minimap -----
+function drawMini() {
+  const c = document.getElementById('mini'); if (!c) return; const x = c.getContext('2d'), W = c.width, H = c.height;
+  x.clearRect(0, 0, W, H);
+  if (!M || !M.layout || !M.layout.items.length) return;
+  const L = M.layout, s = Math.min(W / L.width, H / L.height);
+  M.layout.items.forEach(i => { x.fillStyle = color(i.n) + 'aa'; x.fillRect(i.x * s, i.y * s, Math.max(2, i.w * s), Math.max(2, i.h * s)); });
+  const r = svg.getBoundingClientRect(); x.strokeStyle = '#e0af68'; x.lineWidth = 1.5;
+  x.strokeRect(-T.x / T.k * s, -T.y / T.k * s, r.width / T.k * s, r.height / T.k * s);
+}
+document.getElementById('mini').addEventListener('click', e => {
+  if (!M || !M.layout) return; const c = e.target, b = c.getBoundingClientRect(), L = M.layout, s = Math.min(c.width / L.width, c.height / L.height);
+  const r = svg.getBoundingClientRect(); T.x = r.width / 2 - ((e.clientX - b.left) * (c.width / b.width) / s) * T.k; T.y = r.height / 2 - ((e.clientY - b.top) * (c.height / b.height) / s) * T.k; applyT();
+});
