@@ -11,9 +11,12 @@ function h(tag, attrs, parent, text) {
   if (parent) parent.appendChild(e);
   return e;
 }
+// Arrowheads keep a constant on-screen size: the marker's viewBox is fixed and its box is resized on every zoom.
+const ARROW_PX = 20;
+function sizeMarkers() { const s = ARROW_PX / (T.k || 1); svg.querySelectorAll('marker').forEach(m => { m.setAttribute('markerWidth', s); m.setAttribute('markerHeight', s); }); }
 const marker = (defs, kind) => {
   const id = 'ah-' + kind; if (defs.querySelector('#' + id)) return id;
-  const m = h('marker', { id, markerWidth: 26, markerHeight: 26, refX: 24, refY: 13, orient: 'auto-start-reverse', markerUnits: 'userSpaceOnUse' }, defs);
+  const m = h('marker', { id, viewBox: '0 0 26 26', markerWidth: ARROW_PX / (T.k || 1), markerHeight: ARROW_PX / (T.k || 1), refX: 24, refY: 13, orient: 'auto-start-reverse', markerUnits: 'userSpaceOnUse' }, defs);
   h('path', { d: 'M0,1 L25.5,13 L0,25 L6.5,13 z', fill: EDGE[kind] || '#a3aab6', stroke: 'none' }, m); return id; // swept arrowhead
 };
 
@@ -211,7 +214,7 @@ function drawWaterfall(parent) {
 // ----- pan / zoom / fit -----
 function applyT() {
   if (!VP) return;
-  VP.setAttribute('transform', `translate(${T.x},${T.y}) scale(${T.k})`);
+  VP.setAttribute('transform', `translate(${T.x},${T.y}) scale(${T.k})`); sizeMarkers();
   svg.classList.toggle('lod0', T.k < 0.28); svg.classList.toggle('lod1', T.k >= 0.28 && T.k < 0.62);
   document.getElementById('zoomPct').textContent = Math.round(T.k * 100) + '%';
   drawMini();

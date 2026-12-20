@@ -152,3 +152,17 @@ test('start story from a card, path end, two-way links merge, no dots on links (
   }, { width: 1400, height: 900 });
   assert.ok(res.first && res.two && res.pathEnd && res.noDots && res.merged && res.stable, JSON.stringify(res));
 });
+
+test('arrowheads keep a constant on-screen size at any zoom (real browser)', { skip: browser && cdpAvailable() ? false : 'needs Chrome/Edge and Node 22+' }, async () => {
+  const { withPage } = await import('../scripts/lib/cdp.mjs');
+  let res;
+  await withPage(browser, 'file:///' + path.join(out, '.codeblue', 'index.html').replace(/\\/g, '/'), async p => {
+    await p.waitFor("document.body.dataset.ready==='1'");
+    res = JSON.parse(await p.evaluate(`(() => {
+      const px = () => { const m = document.querySelector('marker'); return m ? +m.getAttribute('markerWidth') * T.k : 0; };
+      const out = []; for (const k of [0.3, 1, 2.5]) { T.k = k; applyT(); out.push(Math.round(px() * 10) / 10); }
+      return JSON.stringify(out);
+    })()`));
+  }, { width: 1400, height: 900 });
+  assert.ok(res[0] > 0 && res[0] === res[1] && res[1] === res[2], 'on-screen arrow size per zoom: ' + res);
+});

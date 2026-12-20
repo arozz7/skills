@@ -65,6 +65,7 @@ function svgString() {
   const c = svg.cloneNode(true), L = M.layout, dark = !document.body.classList.contains('light');
   c.setAttribute('xmlns', NS); c.setAttribute('width', L.width); c.setAttribute('height', L.height); c.setAttribute('viewBox', '0 0 ' + L.width + ' ' + L.height);
   const vp = c.querySelector('#vp'); if (vp) vp.setAttribute('transform', '');
+  c.querySelectorAll('marker').forEach(m => { m.setAttribute('markerWidth', 22); m.setAttribute('markerHeight', 22); }); // exported at 1:1
   c.removeAttribute('class'); const st = document.createElementNS(NS, 'style');
   st.textContent = 'text{font-family:system-ui,sans-serif;fill:' + (dark ? '#e4e6ea' : '#1c2230') + '}.link{fill:none}.band{fill:' + (dark ? '#ffffff08' : '#00000008') + '}.bandlabel{fill:#9a9fa8;font-weight:700}.sub,.seqlabel{fill:#9a9fa8}';
   c.insertBefore(st, c.firstChild); const bg = document.createElementNS(NS, 'rect'); bg.setAttribute('width', '100%'); bg.setAttribute('height', '100%'); bg.setAttribute('fill', dark ? '#1c1d20' : '#f6f7f9'); c.insertBefore(bg, st.nextSibling);

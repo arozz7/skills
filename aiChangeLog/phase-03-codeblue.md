@@ -85,3 +85,6 @@ Not implemented (listed under "Planned" in SKILL.md): call-edge parsing for Go/R
 ## Phase 3f — arrows at the ends, graphite theme
 - Arrowheads only where a link meets a card. A pair A→B and B→A is now one line with a head at each end (`mergeReciprocal`, marker `auto-start-reverse`). The travelling dots were removed; "Animate links" now only controls the dashed flow on the selected card's links.
 - Dark theme is now graphite (neutral grey: bg #1c1d20, panel #232529, line #3a3d43) in the viewer, static SVG render and exports; relation colours for import/uses/contains are neutral greys, semantic colours unchanged. Light theme unchanged.
+
+## Phase 3g — constant arrow size
+- Arrowheads keep a constant on-screen size (20 px) at any zoom: marker `viewBox` fixed, `sizeMarkers()` resizes the marker box on every `applyT`. SVG/PNG exports use 22 px at 1:1; the static `render.mjs` markers are 14 px. Test: arrowheads keep a constant size (48 tests pass).

@@ -41,7 +41,7 @@ export function renderSvg(bp, view) {
   const maxC = Math.max(1, ...edges.map(e => e.count || 1));
 
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="system-ui,sans-serif">`;
-  s += `<defs><marker id="ah" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#7b808a"/></marker></defs>`;
+  s += `<defs><marker id="ah" viewBox="0 0 7 7" markerWidth="14" markerHeight="14" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#7b808a"/></marker></defs>`;
   s += `<rect width="${W}" height="${H}" fill="#1c1d20"/>`;
   s += `<text x="${PAD}" y="26" fill="#e4e6ea" font-size="14" font-weight="bold">CodeBlue \u2014 ${esc((bp.meta && bp.meta.repos || []).join(', ') || 'blueprint')} \u2014 ${esc(view.type)}${view.scope ? ' @ ' + esc(view.scope) : ''}</text>`;
   keys.forEach((k, i) => { s += `<text x="${PAD + i * CW}" y="${TOP - 10}" fill="#9a9fa8" font-size="11" letter-spacing="1">${esc(k.toUpperCase())}</text>`; });
@@ -114,7 +114,7 @@ export function renderSequence(bp, view) {
   const CW = 190, RH = 34, PAD = 40;
   const W = PAD * 2 + Math.max(order.length, 1) * CW, H = PAD * 2 + 40 + Math.max(arrows.length, 4) * RH;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="system-ui,sans-serif">`;
-  s += `<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e0af68"/></marker></defs>`;
+  s += `<defs><marker id="ar" viewBox="0 0 8 8" markerWidth="14" markerHeight="14" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e0af68"/></marker></defs>`;
   s += `<rect width="${W}" height="${H}" fill="#1c1d20"/>`;
   names.forEach((nm, i) => {
     const x = PAD + i * CW, k = (byId.get(order[i]) || {}).kind;
