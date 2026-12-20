@@ -22,6 +22,7 @@ let SECURITY_FILES = null;
 const COMM_COLORS = ['#7aa2f7', '#9ece6a', '#e0af68', '#bb9af7', '#7dcfff', '#f7768e', '#ff9e64', '#73daca', '#c0caf5', '#b4f9f8'];
 function overlayInfo(n) {
   const f = n.facts || {}, o = S.overlay;
+  if (S.view === 'changes' && o === 'none' && f.aiShare >= 50 && f.commits) return { c: '#bb9af7', w: 2.6 }; // Changes view: AI-heavy files stand out by default
   if (o === 'recent' && f.lastTouched && (Date.now() - new Date(f.lastTouched)) < 14 * 864e5) return { c: '#e0af68', w: 2.6 };
   if (o === 'ai' && f.aiShare >= 50 && f.commits) return { c: '#bb9af7', w: 2.6 };
   if (o === 'security') {
@@ -66,7 +67,7 @@ function cardGroup(it, parent) {
     h('circle', { class: 'detail', cx: it.x + it.w - 14, cy: it.y + 14, r: 8, fill: b[1] + '33', stroke: b[1], 'stroke-width': 1 }, g);
     h('text', { class: 'detail', x: it.x + it.w - 14, y: it.y + 18, 'font-size': 10, 'text-anchor': 'middle', fill: b[1] }, g, b[0]);
   }
-  if (f.aiShare >= 50 && f.commits) h('text', { class: 'detail', x: it.x + it.w - 8, y: it.y + it.h - 8, 'font-size': 9, 'text-anchor': 'end', fill: '#bb9af7' }, g, '\u{1F916} ' + f.aiShare + '%');
+  if ((S.view === 'changes' ? f.aiShare > 0 : f.aiShare >= 50) && f.commits) h('text', { class: 'detail', x: it.x + it.w - 8, y: it.y + it.h - 8, 'font-size': 9, 'text-anchor': 'end', fill: '#bb9af7' }, g, '\u{1F916} ' + f.aiShare + '%');
   if (n.kind === 'session' && n.ai) h('text', { class: 'detail', x: it.x + it.w - 8, y: it.y + 16, 'font-size': 11, 'text-anchor': 'end' }, g, '\u{1F916}');
   return g;
 }
