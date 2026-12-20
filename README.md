@@ -31,8 +31,22 @@ Skills are activated automatically by Claude Code based on context. Invoke with 
 | `/tz-skills:game-ui-design` | Design a video game's HUD, menus and other UI, in any engine |
 | `/tz-skills:game-ui-assets` | Generate or prepare a game's UI art so it fits together and can be used in the engine |
 | `/tz-skills:game-ui-review` | Read-only review of a game's UI for clutter, readability, input and flashing safety |
-| `/tz-skills:codeblue` | Scan one or many repos into an interactive blueprint: stack assessment, architecture/ERD/Control-M/trace views, security grade, stories, decks, video ([details](skills/codeblue/SKILL.md)) |
+| `/tz-skills:codeblue` | Scan one or many repos into an interactive blueprint: stack assessment, architecture/ERD/Control-M/trace/state-machine views, communities and core abstractions, AI-assisted change highlighting, security grade, a story builder, decks, video ([details](skills/codeblue/SKILL.md)) |
 | `/tz-skills:knowledge-wiki` | Persistent, security-first project knowledge wiki maintained by the agent; harness-independent ([details](skills/knowledge-wiki/README.md)) |
+
+## CodeBlue at a glance
+
+CodeBlue scans a codebase (one repo or several) into an interactive blueprint. These images come from a made-up sample project, "Acme Shop" (TypeScript, SQL, a few tests, some AI-assisted commits).
+
+![CodeBlue tour: architecture, module, impact trace, state machine, AI-assisted changes, ERD and the story builder](docs/img/codeblue-tour.gif)
+
+| | |
+|---|---|
+| ![Architecture](docs/img/codeblue-architecture.png)<br>**Architecture**: components in layers, with how they connect and which tables they read or write. | ![Module with inspector](docs/img/codeblue-module.png)<br>**Module and inspector**: select a file to light up its links; the inspector shows facts, tests, AI share and the views that fit it. |
+| ![State machine](docs/img/codeblue-state-machine.png)<br>**State machines**: enums used as lifecycle states, with transitions inferred from the code. | ![AI-assisted changes](docs/img/codeblue-changes.png)<br>**Recent AI-assisted work**: changed files, the sessions behind them, and the blast radius. |
+| ![ERD](docs/img/codeblue-erd.png)<br>**ERD**: tables, keys and relations read from SQL. | ![Story builder](docs/img/codeblue-story-builder.png)<br>**Story builder**: record a guided walkthrough from the diagram, then play it, present it or export it as video. |
+
+See [skills/codeblue/SKILL.md](skills/codeblue/SKILL.md) for every view and flag. The images are regenerated with the scripts in `scripts/dev/readme-media/`.
 
 ## Commands (Slash Commands)
 
@@ -101,6 +115,8 @@ tz-skills/
 │   ├── codeblue/            # SKILL.md, scripts/ (zero-dependency CLI + viewer), references/, tests/
 │   └── knowledge-wiki/      # SKILL.md, SECURITY.md, references/, templates/, scripts/, tests/
 ├── aiChangeLog/             # Per-phase change records
+├── scripts/dev/verify.ps1   # Local checks: manifests, file sizes, staged-diff privacy scan, tests (no hosted CI)
+├── docs/img/                # CodeBlue sample screenshots and GIF (made-up "Acme Shop" project)
 ├── rules/                   # Source rules (for Antigravity/Gemini agents)
 └── CLAUDE.md                # Global always-on standards
 ```

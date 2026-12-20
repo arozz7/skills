@@ -1,6 +1,6 @@
 ---
 name: codeblue
-description: Map any codebase (one repo or many) into an interactive blueprint. Assesses the stack first, then explores architecture, module, workflow, sequence, data-flow, ERD, Control-M schedule, test-coverage, change-impact and trace diagrams with search, drill-down and guided stories. Tracks recent AI-assisted work from git, runs security health checks, reads Oracle/PL-SQL, Control-M and coverage reports, exports SVG, PNG, slide decks and video. Use to understand, document, visualize, onboard onto, review or present a codebase; for "how does X work / what calls Y / what changed / what did the AI build"; or to relate several repositories.
+description: Map any codebase (one repo or many) into an interactive blueprint. Assesses the stack first, then explores architecture, module, workflow, sequence, data-flow, ERD, state-machine, Control-M schedule, test-coverage, change-impact and trace diagrams with search, drill-down and guided stories. Tracks recent AI-assisted work from git, runs security health checks, reads Oracle/PL-SQL, Control-M and coverage reports, exports SVG, PNG, slide decks and video. Use to understand, document, visualize, onboard onto, review or present a codebase; for "how does X work / what calls Y / what changed / what did the AI build"; or to relate several repositories.
 ---
 
 # CodeBlue — codebase blueprints

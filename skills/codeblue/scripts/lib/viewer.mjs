@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { viewerPath } from './graph.mjs';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'viewer');
-const JS_PARTS = ['core', 'layout', 'views', 'render', 'table', 'ui', 'story', 'storybuilder'];
+const JS_PARTS = ['core', 'layout', 'views', 'views2', 'render', 'table', 'ui', 'story', 'storybuilder'];
 const part = f => fs.readFileSync(path.join(DIR, f), 'utf8');
 
 // Exposed so tests can load the DOM-free parts in a VM.

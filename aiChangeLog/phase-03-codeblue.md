@@ -103,3 +103,10 @@ Not implemented (listed under "Planned" in SKILL.md): call-edge parsing for Go/R
 - `viewsFor(node)` (core.js, DOM-free) decides which views suit each kind; the right-click menu and a new inspector "OPEN IN" row both use it. Previously every node got the same six views, several empty (e.g. Workflow/Sequence/Waterfall for components, everything for external services, State always showed the first machine).
 - The left list now marks the selection (or its component / machine / scope) and scrolls to it (`markNav`, called from `applySel`).
 - Test: every suggestion opens a non-empty view for every node kind, and the list follows selection (56 pass).
+
+## Phase 3k — release housekeeping (1.4.0)
+- `views.js` (308 lines) split: the state, timeline, changes, waterfall, tests, trace, schedule and custom models moved unchanged to `views2.js` (195 + 116 lines); `JS_PARTS` and the VM test load both. Reassembly was checked byte for byte before the original was trimmed.
+- `scripts/dev/verify.ps1`: manifests parse, file-size limits (300 soft warning, 600 hard failure), staged-diff privacy scan (verified to fire on a real path), CodeBlue tests. Documented in README and CLAUDE.md.
+- Plugin 1.4.0; README row and tree updated; SKILL.md description mentions state machines (651 chars).
+- README: "CodeBlue at a glance" with a GIF and six screenshots (`docs/img/`), all from a made-up "Acme Shop" sample project (no real project data; image bytes checked for paths and metadata). `scripts/dev/readme-media/` regenerates them (sample repo generator, screenshot script, GIF builder).
+- Codex, Gemini and Pi copies of `codeblue` refreshed from the repo (SKILL.md, scripts, references; no tests).

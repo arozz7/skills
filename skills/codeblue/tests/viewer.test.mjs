@@ -9,7 +9,7 @@ import { cb, tmpdir, write, gitRepo, readBp } from './helpers.mjs';
 import { findBrowser } from '../scripts/lib/uitest.mjs';
 import { viewerScript } from '../scripts/lib/viewer.mjs';
 
-const PARTS = ['core', 'layout', 'views'].map(p => fs.readFileSync(path.join(import.meta.dirname, '..', 'scripts', 'lib', 'viewer', p + '.js'), 'utf8')).join('\n');
+const PARTS = ['core', 'layout', 'views', 'views2'].map(p => fs.readFileSync(path.join(import.meta.dirname, '..', 'scripts', 'lib', 'viewer', p + '.js'), 'utf8')).join('\n');
 let out, bp, ctx;
 
 before(() => {
