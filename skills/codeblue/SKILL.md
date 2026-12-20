@@ -77,6 +77,7 @@ Oracle / SQL repos are read automatically, including Toad / SQL Developer extens
 
 - **Trace** = impact around one card. Left columns *use* it (what may break if it changes); right columns are what it *depends on*; each column is one hop further.
 - **Walk** = click connected cards to hop; the panel lists next hops and a breadcrumb. **Replay as story** or **Save as story** (`CB serve` writes `overlay.json`; otherwise it downloads JSON to paste).
+- **Story builder**: Stories ▸ **+ New story…** opens a side panel. Select a card, press **+ Add step**, edit each step's text (supports **bold** and `code`), reorder with ↑/↓, optionally draw a **→ path** from a step to the selected card, then **Preview** or **Save** (`CB serve` writes `overlay.json`; otherwise a `story-*.json` is downloaded to paste into `overlay.json`). Authored stories can be reopened with Stories ▸ **Edit: …**. Saved stories play in the viewer, in `CB present` decks and in video export; ids never start with `auto-`.
 - **Stories**: `auto-tour`, `auto-recent`, `auto-security`, `auto-structure` always exist; `auto-since-last` appears after `refresh`.
 
 ## Validating an output

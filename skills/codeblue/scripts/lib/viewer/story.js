@@ -20,7 +20,10 @@ function showStep() {
 }
 $('prevBtn').onclick = () => stepStory(-1); $('nextBtn').onclick = () => stepStory(1); $('endBtn').onclick = endStory;
 $('autoBtn').onclick = () => { if (autoTimer) { clearInterval(autoTimer); autoTimer = null; $('autoBtn').classList.remove('on'); } else { $('autoBtn').classList.add('on'); autoTimer = setInterval(() => { if (si >= story.steps.length - 1) { clearInterval(autoTimer); autoTimer = null; $('autoBtn').classList.remove('on'); } else stepStory(1); }, 6000); } };
-$('storyBtn').onclick = e => { e.stopPropagation(); const st = BP.overlay.stories; openMenu($('storyBtn'), st.length ? st.map(s => ({ label: s.title, desc: s.steps.length + ' steps' + (s.auto ? ' \u00b7 auto' : ''), run: () => playStory(s.id) })) : [{ label: 'No stories yet', desc: 'author overlay.json', run: () => {} }]); };
+$('storyBtn').onclick = e => { e.stopPropagation(); const st = BP.overlay.stories, mine = st.filter(s => !s.auto);
+  openMenu($('storyBtn'), [{ label: '+ New story\u2026', desc: 'record steps from the diagram', run: () => startBuilder() }, { sep: 1 }]
+    .concat(st.map(s => ({ label: s.title, desc: s.steps.length + ' steps' + (s.auto ? ' \u00b7 auto' : ''), run: () => playStory(s.id) })))
+    .concat(mine.length ? [{ sep: 1 }].concat(mine.map(s => ({ label: 'Edit: ' + s.title, run: () => startBuilder(s) }))) : [])); };
 $('presentBtn').onclick = () => { const st = BP.overlay.stories; if (!story) { const s = st.find(x => x.id === 'auto-tour') || st[0]; if (!s) { toast('No stories to present'); return; } playStory(s.id); } document.body.classList.add('present'); document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); setTimeout(() => fit(), 300); };
 
 // ----- path tool -----
@@ -47,11 +50,11 @@ function walkTo(id) {
     '<div class="btnrow"><button id="wreplay">Replay as story</button><button id="wsave">Save as story</button></div>';
   w.querySelectorAll('[data-w]').forEach(a => a.onclick = () => walkTo(a.dataset.w)); w.querySelectorAll('[data-t]').forEach(a => a.onclick = () => { const i = +a.dataset.t; const target = trail[i]; trail = trail.slice(0, i); walkTo(target); });
   $('wx').onclick = stopWalk; $('wreplay').onclick = () => { stopWalk(); const s = trailStory(); BP.overlay.stories.push(s); buildNav(); playStory(s.id); };
-  $('wsave').onclick = saveStory;
+  $('wsave').onclick = () => saveStory();
 }
 function trailStory() { return { id: 'walk-' + Date.now().toString(36), title: 'Walk: ' + (byId(trail[0]) || {}).label, steps: trail.map((id, i) => ({ node: id, text: i ? 'Then **' + (byId(id) || {}).label + '**.' : 'Start at **' + (byId(id) || {}).label + '**.' })) }; }
-function saveStory() {
-  const s = trailStory(), body = JSON.stringify(s, null, 1);
+function saveStory(story) {
+  const s = story || trailStory(), body = JSON.stringify(s, null, 1);
   if (location.protocol.startsWith('http')) fetch('/story', { method: 'POST', body }).then(r => r.ok ? toast('Saved to overlay.json') : toast('Save failed')).catch(() => toast('Save failed'));
   else { download('story-' + s.id + '.json', new Blob([body], { type: 'application/json' })); toast('Downloaded: paste it into overlay.json stories'); }
 }

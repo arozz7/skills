@@ -71,3 +71,8 @@ Not implemented (listed under "Planned" in SKILL.md): call-edge parsing for Go/R
 ## Phase 3c — viewer readability
 - Links: cards have an opaque base so links never cross card text; each link uses its own attachment point on a card; resting links are faint, the hovered or selected card's links animate (dashed flow, off under reduced-motion).
 - Class and Tree views: new `packBlocks` layout (`lib/viewer/layout.js`) packs each file or directory into a compact block and wraps blocks into rows (Class view was ~9,200 px wide, now ~1,800). Tree note now shows the real count.
+
+## Phase 3d — trace, AI in Changes, story builder
+- Trace impact now works for every node kind: components and repositories follow their rolled-up links (`reachOver`), a route traces through its handling file, a session opens its Changes view; an isolated node explains why nothing was found.
+- Changes view: AI badge on every changed file with AI commits, purple ring for AI-heavy files, summary line in the status bar (commit-trailer based).
+- Story builder: new viewer part `lib/viewer/storybuilder.js` (`JS_PARTS` + `shell.html` `#builder` + CSS). Stories ▸ New story / Edit; add steps from the selected card, reorder, path-to, preview, save via the existing `/story` endpoint or a download. `saveStory(story)` now takes an optional story. Test: `story builder` in `tests/viewer.test.mjs` (46 tests pass).

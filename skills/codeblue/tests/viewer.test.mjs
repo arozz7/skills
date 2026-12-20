@@ -109,3 +109,24 @@ test('CB uitest passes on a fresh scan (real browser)', { skip: browser && cdpAv
   assert.match(res, /UI checks: \d+ passed, 0 failed/, res);
   assert.ok(fs.existsSync(path.join(out, 'ui-test-results', 'gaps.md')));
 });
+
+test('story builder: add steps, reorder, save and replay (real browser)', { skip: browser && cdpAvailable() ? false : 'needs Chrome/Edge and Node 22+' }, async () => {
+  const { withPage } = await import('../scripts/lib/cdp.mjs');
+  let res;
+  await withPage(browser, 'file:///' + path.join(out, '.codeblue', 'index.html').replace(/\\/g, '/'), async p => {
+    await p.waitFor("document.body.dataset.ready==='1'");
+    res = JSON.parse(await p.evaluate(`(() => {
+      const files = BP.nodes.filter(n => n.kind === 'file').slice(0, 2); const r = {};
+      startBuilder(); select(files[0]); addBuilderStep(); select(files[1]); addBuilderStep(); moveStep(1, -1);
+      r.order = BUILD.story.steps.map(s => s.node === files[1].id);
+      document.getElementById('bTitle').value = 'Demo story'; document.getElementById('bTitle').dispatchEvent(new Event('input'));
+      saveBuilder();
+      const s = BP.overlay.stories.find(x => x.title === 'Demo story');
+      r.saved = !!s && s.steps.length === 2 && !s.id.startsWith('auto-'); r.closed = !BUILD;
+      playStory(s.id); r.playing = !!story && story.steps.length === 2;
+      return JSON.stringify(r);
+    })()`));
+  }, { width: 1400, height: 900 });
+  assert.deepEqual(res.order, [true, false], 'step order after moving');
+  assert.ok(res.saved && res.closed && res.playing, JSON.stringify(res));
+});

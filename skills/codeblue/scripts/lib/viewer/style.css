@@ -34,7 +34,7 @@ button.on{background:var(--hi);color:#14161c;border-color:var(--hi)} button smal
 @media (prefers-reduced-motion:reduce){.link.hi{animation:none;stroke-dasharray:none} .link,.node{transition:none}}
 .lod0 .label,.lod0 .detail,.lod0 .sub{display:none} .lod1 .detail,.lod1 .sub{display:none} .lod1 .node .label{font-size:15px;font-weight:700}
 #side,#walk{position:fixed;top:46px;right:0;width:340px;bottom:28px;background:var(--panel);border-left:1px solid var(--line);padding:12px;overflow:auto;transform:translateX(100%);transition:transform .18s;z-index:5}
-#side.open,#walk.on{transform:none} #walk{z-index:6;width:300px;right:0;top:46px;bottom:28px}
+#side.open,#walk.on,#builder.on{transform:none} #walk{z-index:6;width:300px;right:0;top:46px;bottom:28px}
 .shead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px} .x{border:none;background:none;font-size:20px;line-height:1;padding:0 4px}
 .chip{color:#14161c;font-size:10px;font-weight:700;border-radius:10px;padding:1px 9px;text-transform:uppercase;letter-spacing:.05em}
 #side h3{margin:2px 0;word-break:break-all;font-size:15px} .sid{font:11px ui-monospace,monospace;color:var(--mut);word-break:break-all;cursor:pointer}
@@ -80,3 +80,8 @@ body.present #top,body.present #nav,body.present #status,body.present #legend,bo
 .node:focus-visible{outline:2px dashed var(--fg);outline-offset:5px} .node.sel:focus-visible .card{stroke-dasharray:none}
 #tq,#navq,#pq{background:var(--panel2);color:var(--fg);border:1px solid var(--line,#2a3140);border-radius:7px;padding:5px 9px} #tq:focus,#navq:focus{outline:2px solid var(--acc);outline-offset:1px}
 body.empty #zoomctl{display:none}
+#builder{position:fixed;top:46px;right:0;width:330px;bottom:28px;z-index:7;background:var(--panel);border-left:1px solid var(--line);padding:12px;overflow:auto;transform:translateX(100%);transition:transform .18s}
+#builder input,#builder textarea{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font:inherit;margin:4px 0}
+.bstep{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:8px 0;background:var(--panel2)} .bhead{display:flex;align-items:center;gap:6px} .bhead>span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bctl{display:flex;gap:2px} .bctl button{padding:1px 6px;font-size:11px} #builder .primary{background:var(--acc);color:#fff;border-color:var(--acc)} #builder a{cursor:pointer;color:var(--acc)}
+body.building #stage{right:330px}
