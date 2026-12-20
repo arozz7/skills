@@ -4,3 +4,6 @@ __pycache__/
 .graphify*/
 .codeblue/
 ui-test-results/
+
+# Third-party download, not part of this plugin
+Pi Coding Agent/
