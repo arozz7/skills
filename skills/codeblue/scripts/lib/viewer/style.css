@@ -92,3 +92,5 @@ body.noanim .link.hi{animation:none;stroke-dasharray:none}
 body:has(#side.open) #mini,body:has(#walk.on) #mini{right:354px} body:has(#builder.on) #mini{right:344px} #mini{transition:right .18s}
 
 .elabel{fill:var(--fg);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;pointer-events:none;opacity:.9}
+
+.navitem.on{background:var(--panel2);box-shadow:inset 3px 0 var(--acc);font-weight:600} .opensect{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:2px 0 8px} .opensect small{color:var(--mut);letter-spacing:.08em;margin-right:2px} .vchip{font-size:11px;padding:2px 8px;border-radius:999px}

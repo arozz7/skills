@@ -182,6 +182,7 @@ function highlight(id, set) {
   EDGES.forEach(x => { const on = set ? set.has(x.e.from) && set.has(x.e.to) : x.e.from === id || x.e.to === id; x.el.classList.toggle('hi', on); x.el.classList.toggle('dim', !on); });
 }
 function applySel() {
+  markNav();
   EL.forEach(g => g.classList.remove('sel'));
   if (S.sel && EL.has(S.sel)) { EL.get(S.sel).classList.add('sel'); highlight(S.sel); }
   else { EL.forEach(g => g.classList.remove('dim')); EDGES.forEach(x => { x.el.classList.remove('hi', 'dim'); }); }

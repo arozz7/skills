@@ -183,3 +183,26 @@ test('minimap comes back after Tests or an empty view, and hides when there are 
   }, { width: 1400, height: 900 });
   assert.ok(res.archShown && res.noEmptyFlag && res.moduleShown, JSON.stringify(res));
 });
+
+test('suggested views open something for every node kind, and the left list follows the selection (real browser)', { skip: browser && cdpAvailable() ? false : 'needs Chrome/Edge and Node 22+' }, async () => {
+  const { withPage } = await import('../scripts/lib/cdp.mjs');
+  let res;
+  await withPage(browser, 'file:///' + path.join(out, '.codeblue', 'index.html').replace(/\\/g, '/'), async p => {
+    await p.waitFor("document.body.dataset.ready==='1'");
+    res = JSON.parse(await p.evaluate(`(() => {
+      const bad = []; let offered = 0;
+      for (const k of [...new Set(BP.nodes.map(n => n.kind))]) for (const n of BP.nodes.filter(x => x.kind === k).slice(0, 3)) for (const v of viewsFor(n)) {
+        offered++; go({ view: v.view, scope: v.scope, sel: v.sel });
+        const size = M.empty ? 0 : (modelSize(M) || (M.kind === 'table' ? M.rows.length : 0));
+        if (size < 1) bad.push(k + ' -> ' + v.label);
+      }
+      const f = BP.nodes.find(x => x.kind === 'file' && x.comp);
+      navigateTo(f.id);
+      const on = [...document.querySelectorAll('.navitem.on')].map(x => x.dataset.id), side = document.querySelector('#side h3') && document.querySelector('#side h3').textContent;
+      go({ view: 'architecture', scope: null });
+      return JSON.stringify({ bad, offered, navOnComp: on.includes(f.comp), side: side === f.label, cleared: document.querySelectorAll('.navitem.on').length === 0 });
+    })()`));
+  }, { width: 1400, height: 900 });
+  assert.deepEqual(res.bad, [], 'suggestions that open an empty view');
+  assert.ok(res.offered > 0 && res.navOnComp && res.side && res.cleared, JSON.stringify(res));
+});

@@ -111,6 +111,30 @@ function naturalView(n) {
     default: return { view: 'trace', scope: n.id };
   }
 }
+// Views worth opening for a node, by kind. Flow views (workflow, sequence, waterfall) are offered only when
+// the node has calls to follow, so every suggestion opens something. `sel` keeps the node selected.
+function viewsFor(n) {
+  const c = compOf(n), out = [], add = (label, view, scope, sel) => out.push({ label, view, scope: scope === undefined ? null : scope, sel: sel || null });
+  const hasTypes = id => BP.nodes.some(s => s.kind === 'sym' && (fileOf(s) || {}).comp === id);
+  const flow = () => (typeof callTree === 'function' ? callTree(n.id, 3).rows.length > 0 : outE(n.id).some(e => FLOW_KINDS.has(e.kind)));
+  switch (n.kind) {
+    case 'repo': add('Architecture', 'architecture', n.id); add('Tests', 'tests', n.id); break;
+    case 'comp': add('Module', 'module', n.id); if (hasTypes(n.id)) add('Types', 'class', n.id); add('Tests', 'tests', n.id); add('Trace impact', 'trace', n.id); break;
+    case 'file': case 'sym':
+      add('Module', 'module', c ? c.id : null, n.id);
+      if (flow()) { add('Workflow', 'workflow', n.id); add('Sequence', 'sequence', n.id); add('Waterfall', 'waterfall', n.id); }
+      if (c) { if (hasTypes(c.id)) add('Types', 'class', c.id); add('Tests', 'tests', c.id); }
+      add('Trace impact', 'trace', n.id); break;
+    case 'route': add('Workflow', 'workflow', n.id); if (flow() || outE(n.id).length) { add('Sequence', 'sequence', n.id); add('Waterfall', 'waterfall', n.id); } add('Trace impact', 'trace', n.id); break;
+    case 'table': add('ERD', 'erd', n.id); add('Trace impact', 'trace', n.id); break;
+    case 'session': add('Changes', 'changes', n.id); add('Timeline', 'timeline', null); break;
+    case 'job': case 'folder': case 'sched': add('Schedule', 'schedule', n.id); add('Trace impact', 'trace', n.id); break;
+    case 'fsm': add('State machine', 'state', n.id); if (n.file && byId(n.file)) { const f = byId(n.file); add('Defining file', 'module', f.comp || null, f.id); } break;
+    case 'state': add('State machine', 'state', n.machine); break;
+    default: add('Trace impact', 'trace', n.id);
+  }
+  return out;
+}
 function parentView(v, scope) {
   const n = scope && byId(scope);
   if (!n) return null;

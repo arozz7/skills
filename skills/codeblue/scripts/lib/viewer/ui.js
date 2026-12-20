@@ -147,15 +147,24 @@ function buildNav(filter = '') {
   sect('TOPICS & QUEUES', K('topic'), false); sect('EXTERNAL SERVICES', K('ext'), false); sect('PACKAGES', K('pkg').sort((a, b) => degree(b.id) - degree(a.id)), false);
   const st = BP.overlay.stories; if (st.length && !f) { const d = el('details'); d.open = true; d.innerHTML = '<summary>STORIES<span class="cnt">' + st.length + '</span></summary>'; st.forEach(s => { const it = el('div', 'navitem', '<i style="background:#bb9af7"></i>' + esc(s.title) + (s.auto ? ' <small>auto</small>' : '')); it.onclick = () => playStory(s.id); d.appendChild(it); }); nav.appendChild(d); }
 }
-$('navq').addEventListener('input', e => buildNav(e.target.value));
+// Mark the list entry for the selection (or its component / machine), open its section and scroll it into view.
+function markNav() {
+  const nav = $('navlist'); if (!nav) return;
+  nav.querySelectorAll('.navitem.on').forEach(x => x.classList.remove('on'));
+  const n = byId(S.sel || S.scope); if (!n) return;
+  for (const id of [n.id, n.kind === 'state' ? n.machine : null, (compOf(n) || {}).id, repoOf(n) ? 'repo:' + repoOf(n) : null]) {
+    if (!id) continue; const it = [...nav.querySelectorAll('.navitem')].find(x => x.dataset.id === id);
+    if (it) { it.classList.add('on'); const d = it.closest('details'); if (d) d.open = true; it.scrollIntoView({ block: 'nearest' }); return; }
+  }
+}
+$('navq').addEventListener('input', e => { buildNav(e.target.value); markNav(); });
 
 // ----- context menu -----
 function showCtx(ev, n) {
   select(n);
   const open = (view, extra = {}) => go({ view, scope: n.id, ...extra });
   const items = [{ head: n.label }, { label: 'Drill into', run: () => drill(n) }, { sep: 1 },
-    { label: 'Open in Module', run: () => open('module', { scope: (compOf(n) || {}).id || n.id }) }, { label: 'Open in Workflow', run: () => open('workflow') }, { label: 'Open in Sequence', run: () => open('sequence') },
-    { label: 'Open in Waterfall', run: () => open('waterfall') }, { label: 'Open in Tests', run: () => open('tests', { scope: (compOf(n) || {}).id }) }, { label: 'Trace impact', run: () => open('trace') }, { sep: 1 },
+    ...viewsFor(n).map(v => ({ label: v.view === 'trace' ? v.label : 'Open in ' + v.label, run: () => go({ view: v.view, scope: v.scope, sel: v.sel }) })), { sep: 1 },
     { label: 'Path from here\u2026', run: () => startPath(n.id) }, { label: 'Walk from here', run: () => startWalk(n.id) }, { sep: 1 },
     BUILD ? { label: 'Add to story (step ' + (BUILD.story.steps.length + 1) + ')', run: () => addBuilderStep(n) } : { label: 'Start story here', run: () => startBuilder(null, n) }, ...(BUILD && BUILD.story.steps.length ? [{ label: 'Set as path end of step ' + BUILD.story.steps.length, run: () => setPathEnd(n) }] : []), { sep: 1 },
     { label: 'Copy id', run: () => { navigator.clipboard && navigator.clipboard.writeText(n.id); toast('Copied'); } }, { label: 'Copy as markdown', run: () => { navigator.clipboard && navigator.clipboard.writeText('**' + n.label + '** (`' + n.id + '`)' + (n.summary ? '\n' + n.summary : '')); toast('Copied'); } }];
@@ -206,7 +215,9 @@ function openSide(n) {
   const side = $('side'); side.classList.add('open'); const f = n.facts || {};
   let html = '<div class="shead"><span class="chip" style="background:' + color(n) + '">' + esc((KIND[n.kind] || [0, n.kind])[1]) + '</span><button class="x" id="sx" title="close (Esc)">\u00d7</button></div><h3>' + esc(n.label) + '</h3><div class="sid" id="sid" title="click to copy">' + esc(n.id) + '</div>';
   if (n.summary) html += '<div class="sum">' + esc(n.summary) + '</div>';
-  html += '<div class="btnrow"><button data-a="drill">Open in diagram</button><button data-a="trace">Trace</button><button data-a="walk">Walk</button><button data-a="path">Path\u2026</button><button data-a="story">+ Story</button></div>';
+  html += '<div class="btnrow"><button data-a="drill">Open in diagram</button><button data-a="walk">Walk</button><button data-a="path">Path\u2026</button><button data-a="story">+ Story</button></div>';
+  const nat = naturalView(n).view, vs = viewsFor(n).filter(v => v.view !== nat);
+  if (vs.length) html += '<div class="opensect"><small>OPEN IN</small>' + vs.map((v, i) => '<button class="vchip" data-v="' + i + '">' + esc(v.label) + '</button>').join('') + '</div>';
   if (n.kind === 'repo') html += stackPanel(n);
   const rows = [factRow('Lines', f.lines), factRow('Symbols', f.symbols), factRow('Used by / depends on', f.fanIn != null ? f.fanIn + ' / ' + f.fanOut : ''), factRow('Complexity', f.complexity),
     factRow('Commits', f.commits ? f.commits + ' \u00b7 last ' + ago(f.lastTouched) : ''), factRow('AI-assisted', f.commits ? f.aiShare + '%' : ''), factRow('Hotspot score', f.hotspot || ''),
@@ -231,7 +242,8 @@ function openSide(n) {
   $('sx').onclick = () => { S.sel = null; applySel(); closeSide(); };
   $('sid').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(n.id); toast('Id copied'); };
   side.querySelectorAll('[data-goto]').forEach(a => a.onclick = () => navigateTo(a.dataset.goto));
-  side.querySelectorAll('[data-a]').forEach(b => b.onclick = () => ({ drill: () => drill(n), trace: () => go({ view: 'trace', scope: n.id }), walk: () => startWalk(n.id), path: () => startPath(n.id), story: () => (BUILD ? addBuilderStep(n) : startBuilder(null, n)) })[b.dataset.a]());
+  side.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const v = vs[+b.dataset.v]; go({ view: v.view, scope: v.scope, sel: v.sel }); });
+  side.querySelectorAll('[data-a]').forEach(b => b.onclick = () => ({ drill: () => drill(n), walk: () => startWalk(n.id), path: () => startPath(n.id), story: () => (BUILD ? addBuilderStep(n) : startBuilder(null, n)) })[b.dataset.a]());
 }
 function relatedCount(id) { const skip = ['inside', 'in', 'touched']; return [...inE(id), ...outE(id)].filter(e => !skip.includes(e.kind)).length; }
 function relationsHtml(title, edges, pick) {

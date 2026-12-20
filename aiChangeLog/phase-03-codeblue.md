@@ -98,3 +98,8 @@ Not implemented (listed under "Planned" in SKILL.md): call-edge parsing for Go/R
 - State view rewritten: layered diagram, ▶ initial / ■ terminal, labelled arrows (`edgeMid`, `.elabel`), machine picker under STATE MACHINES in the left list, digest section "State machines".
 - Tree view reviewed: no longer capped at the 60 busiest files (400 files, "show more" lifts it), every directory a block labelled with file count and % tested, files sorted by name, blocks never narrower than their label, root shown as "(root)".
 - Tests: new `tests/statemachine.test.mjs` (6) — 55 tests pass.
+
+## Phase 3j — suggested views follow the node
+- `viewsFor(node)` (core.js, DOM-free) decides which views suit each kind; the right-click menu and a new inspector "OPEN IN" row both use it. Previously every node got the same six views, several empty (e.g. Workflow/Sequence/Waterfall for components, everything for external services, State always showed the first machine).
+- The left list now marks the selection (or its component / machine / scope) and scrolls to it (`markNav`, called from `applySel`).
+- Test: every suggestion opens a non-empty view for every node kind, and the list follows selection (56 pass).
