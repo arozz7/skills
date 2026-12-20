@@ -44,6 +44,13 @@ export function autoStories(bp, { drift = null } = {}) {
   }
   if (sec.length) stories.push({ id: 'auto-security', title: `Security review (grade ${bp.meta.security.grade})`, auto: true, steps: sec });
 
+  // 3b) structure: communities, core abstractions, surprising links
+  const struct = [];
+  for (const c of (bp.communities || []).slice(0, 4)) struct.push({ node: c.top[0], text: `**${c.name}** — ${c.size} files that work together (cohesion ${c.cohesion}). Core: ${c.top.slice(0, 3).map(t => label(byId.get(t))).join(', ')}.` });
+  for (const g of (bp.godNodes || []).slice(0, 3)) if (byId.get(g.id)) struct.push({ node: g.id, text: `**Core abstraction: ${label(byId.get(g.id))}** is linked to ${g.degree} other files. A change here has the widest blast radius.` });
+  for (const s of (bp.surprising || []).slice(0, 2)) if (byId.get(s.from)) struct.push({ node: s.from, text: `**Surprising link:** ${label(byId.get(s.from))} reaches ${label(byId.get(s.to))}; it ${s.why}.` });
+  if (struct.length >= 2) stories.push({ id: 'auto-structure', title: 'Structure: clusters and core abstractions', auto: true, steps: struct });
+
   // 4) drift since the previous scan (refresh only)
   if (drift && drift.steps.length) stories.push({ id: 'auto-since-last', title: 'Since the last scan', auto: true, steps: drift.steps });
   return stories;

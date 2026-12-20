@@ -55,4 +55,5 @@
 - **meta:** `settings` (saved scan settings, used by refresh), `security` (`{grade, score, high, medium, low, top[]}`), `coverage` (`{reports, files}`), `drift` (last refresh steps), `lite`, `shallow`.
 - **file facts:** `facts.coverage = {pct, covered, total, measured}` when a coverage report matched; `facts.inlineTests` for Rust `#[cfg(test)]`.
 - **Component ids** are `comp:<repo>/<dir>` (root dir is `comp:<repo>/.`).
-- **Stories:** ids starting `auto-` are regenerated on every build (`auto-tour`, `auto-recent`, `auto-security`, `auto-since-last`).
+- **Structure:** `communities` `[{id,name,size,cohesion,top[],files}]` and `node.community` (id) on files and symbols; `godNodes` `[{id,degree}]` (most connected non-test files); `surprising` `[{from,to,why}]`.
+- **Stories:** ids starting `auto-` are regenerated on every build (`auto-tour`, `auto-recent`, `auto-security`, `auto-structure`, `auto-since-last`).

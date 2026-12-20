@@ -1,4 +1,5 @@
 // scan / refresh / build pipeline. Settings are saved in blueprint.meta.settings so `refresh` repeats them.
+import { detectCommunities } from './communities.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execSync, execFileSync } from 'node:child_process';
@@ -173,6 +174,7 @@ export function enrichBlueprint(bp) {
     try { return fs.readFileSync(path.join(dir, f.id.split('/').slice(1).join('/')), 'utf8'); } catch { return null; }
   };
   enrichFacts(bp);
+  const nc = detectCommunities(bp); if (nc) console.log(`  communities: ${nc} detected, ${bp.godNodes.length} core abstractions, ${bp.surprising.length} surprising connection(s)`);
   withComplexity(bp, reader);
   const mm = withMethodTests(bp, reader);
   const inline = withInlineTests(bp, reader);

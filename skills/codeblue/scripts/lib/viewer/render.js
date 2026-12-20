@@ -19,6 +19,7 @@ const marker = (defs, kind) => {
 
 // ----- overlays: an extra ring/bar on cards -----
 let SECURITY_FILES = null;
+const COMM_COLORS = ['#7aa2f7', '#9ece6a', '#e0af68', '#bb9af7', '#7dcfff', '#f7768e', '#ff9e64', '#73daca', '#c0caf5', '#b4f9f8'];
 function overlayInfo(n) {
   const f = n.facts || {}, o = S.overlay;
   if (o === 'recent' && f.lastTouched && (Date.now() - new Date(f.lastTouched)) < 14 * 864e5) return { c: '#e0af68', w: 2.6 };
@@ -27,6 +28,7 @@ function overlayInfo(n) {
     SECURITY_FILES = SECURITY_FILES || new Set(((BP.meta.security && BP.meta.security.top) || []).flatMap(t => Object.keys(BP.meta.repoDirs || {}).map(r => 'file:' + r + '/' + t.file)));
     if (SECURITY_FILES.has(n.id)) return { c: '#f7768e', w: 2.8 };
   }
+  if (o === 'community' && n.community != null) return { c: COMM_COLORS[n.community % COMM_COLORS.length], w: 3 };
   if (o === 'hotspot' && f.hotspot > 0) return { c: '#ff9e64', w: 1.2 + Math.min(4, f.hotspot * 4) };
   if (o === 'coverage' && f.testStatus && f.testStatus !== 'test') return { c: { direct: '#9ece6a', indirect: '#e0af68', untested: '#f7768e' }[f.testStatus], w: 2.4 };
   return null;
@@ -185,13 +187,19 @@ function applyT() {
 // fit(animate, all): by default a big diagram opens at a readable zoom (>= READABLE) on its start or the selection;
 // the Fit button / key 0 (all = true) shows everything.
 const READABLE = 0.55;
+function contentBox(L) {
+  if (!L.items.length) return { x: 0, y: 0, w: L.width, h: L.height };
+  const x0 = Math.min(...L.items.map(i => i.x)) - 20, y0 = Math.min(...L.items.map(i => i.y)) - 30, x1 = Math.max(...L.items.map(i => i.x + i.w)) + 20, y1 = Math.max(...L.items.map(i => i.y + i.h)) + 20;
+  return { x: Math.max(0, x0), y: Math.max(0, y0), w: x1 - Math.max(0, x0), h: y1 - Math.max(0, y0) };
+}
 function fit(animate = true, all = false) {
   if (!M || !M.layout || !VP) return;
-  const r = svg.getBoundingClientRect(), t = fitTransform(M.layout.width, M.layout.height, r.width, r.height);
+  const full = svg.getBoundingClientRect(), side = document.getElementById('side'), r = { width: full.width - (side.classList.contains('open') ? side.offsetWidth : 0), height: full.height }, bb = contentBox(M.layout), t = fitTransform(bb.w, bb.h, r.width, r.height);
+  t.x -= bb.x * t.k; t.y -= bb.y * t.k; // layouts can leave empty margins; fit to the cards, not the canvas
   fitK = t.k; Object.assign(T, t);
   if (!all && t.k < READABLE * 0.85 && modelSize(M) > 25) {
-    const p = S.sel && POS.get(S.sel), cx = p ? p.x + p.w / 2 : Math.min(M.layout.width, r.width / READABLE) / 2, cy = p ? p.y + p.h / 2 : Math.min(M.layout.height, r.height / READABLE) / 2;
-    T.k = READABLE; T.x = r.width / 2 - cx * READABLE; T.y = r.height / 2 - cy * READABLE; if (!p) { T.x = 40; T.y = 40; }
+    const p = S.sel && POS.get(S.sel), cx = p ? p.x + p.w / 2 : bb.x + Math.min(bb.w, r.width / READABLE) / 2, cy = p ? p.y + p.h / 2 : bb.y + Math.min(bb.h, r.height / READABLE) / 2;
+    T.k = READABLE; T.x = r.width / 2 - cx * READABLE; T.y = r.height / 2 - cy * READABLE; if (!p) { T.x = 40 - bb.x * READABLE; T.y = 40 - bb.y * READABLE; }
     if (!fit.told) { fit.told = true; toast('Zoomed to a readable size. Press 0 or Fit to see everything.'); }
   }
   if (animate) { VP.style.transition = 'transform .28s ease'; setTimeout(() => VP && (VP.style.transition = ''), 320); }
@@ -204,7 +212,7 @@ function zoomAt(f, cx, cy) {
 }
 function centerOn(id, k) {
   const p = POS.get(id); if (!p) return;
-  const r = svg.getBoundingClientRect(); T.k = k || Math.max(T.k, 0.9);
+  const sd = document.getElementById('side'), r = { width: svg.getBoundingClientRect().width - (sd.classList.contains('open') ? sd.offsetWidth : 0), height: svg.getBoundingClientRect().height }; T.k = k || Math.max(T.k, 0.9);
   T.x = r.width / 2 - (p.x + p.w / 2) * T.k; T.y = r.height / 2 - (p.y + p.h / 2) * T.k;
   if (VP) { VP.style.transition = 'transform .3s ease'; setTimeout(() => VP && (VP.style.transition = ''), 340); } applyT();
 }

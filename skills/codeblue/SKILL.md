@@ -15,7 +15,7 @@ CodeBlue = a zero-dependency Node CLI (`scripts/codeblue.mjs`, Node 18+) that **
    - `--controlm <dir>` Control-M exports (XML, Jobs-as-Code JSON, CSV, INI SQL) · `--coverage <report|dir>` JaCoCo / lcov / Cobertura / istanbul (auto-found otherwise)
    - `--exclude "gen/**,*.pb.go"` (globs, commas, repeatable; applies to the scan and to engram) · `--since 30d` git window · `--no-history`
    - `--deepen` fetches full history of a **shallow clone** (never shortens a complete repo; the scan continues) · `--lite` / `--full`: repos over 3000 files go lite automatically (no method nodes), `--full` keeps them
-   - `--engram` adds tree-sitter AST call edges when the optional `@sentropic/engram` package is installed (skipped cleanly otherwise) · `--open` opens the viewer
+   - `--engram` adds tree-sitter AST call edges when the optional `@sentropic/engram` package (formerly graphify) is installed; skipped cleanly otherwise. What CodeBlue does and does not use from it: `references/engram.md` · `--open` opens the viewer
    Details of what is detected and why each flag is recommended: `references/stack-assessment.md`.
 2. **Read the digest**, not the JSON: `CB digest --out <dir>` (stack, components, entry points, data model, scheduling, recent sessions with 🤖 = AI-assisted, security summary). Add `--security` for the finding list.
 3. **Answer questions with queries** before reading source: `CB query --out <dir> OrderService` (fuzzy, or an exact id) · `--callers` / `--callees` with `--depth 3` · `--to <id>` for the shortest path. Then open only the files the graph points at.
@@ -55,6 +55,8 @@ Node ids: `repo:<r>`, `comp:<r>/<dir>`, `file:<r>/<path>`, `sym:<r>/<path>#<Clas
 
 ## Viewer basics (tell users)
 
+Structure is always computed: **communities** (Overlay ▸ Communities), **core abstractions** (the most connected files, flagged in the inspector) and **surprising connections** (rare links between clusters). They appear in the digest and the `auto-structure` story.
+
 Left list (filterable) and **search `/` or Ctrl+K** (files, routes, tables, symbols, views, stories) · click a card for the inspector (facts, tests, measured coverage, security, relations to walk, history; repo cards show the **stack** and recommended flags) · double-click drills into the natural next diagram · **scroll to zoom: zoom deep onto a card to enter it, zoom far out to go up** · `0` fit, `+`/`-` zoom · the legend chips hide/show relation kinds · **Filter** (layers, test files, relations, depth) · **Overlay** (recent work, AI-authored, security risk, hotspots, coverage) · **Walk** `W` and **Path** `P` · **Stories** ◀ ▶ / arrow keys, Auto, **Present** (fullscreen) · Export SVG / PNG / JSON / video / copy link · `T` theme · Backspace or Alt+← back · `?` shows all shortcuts. The URL hash stores view, scope, selection and overlay (deep links).
 
 ## Recent work, AI-built code, test coverage
@@ -75,7 +77,7 @@ Oracle / SQL repos are read automatically, including Toad / SQL Developer extens
 
 - **Trace** = impact around one card. Left columns *use* it (what may break if it changes); right columns are what it *depends on*; each column is one hop further.
 - **Walk** = click connected cards to hop; the panel lists next hops and a breadcrumb. **Replay as story** or **Save as story** (`CB serve` writes `overlay.json`; otherwise it downloads JSON to paste).
-- **Stories**: `auto-tour`, `auto-recent`, `auto-security` always exist; `auto-since-last` appears after `refresh`.
+- **Stories**: `auto-tour`, `auto-recent`, `auto-security`, `auto-structure` always exist; `auto-since-last` appears after `refresh`.
 
 ## Validating an output
 
@@ -83,7 +85,7 @@ Oracle / SQL repos are read automatically, including Toad / SQL Developer extens
 
 ## References (load only when needed)
 
-`references/stack-assessment.md` · `overlay.md` · `explain.md` · `multi-repo.md` · `security.md` · `sharing-and-refresh.md` · `blueprint-schema.md` · `ui-testing.md` · `database-and-scheduling.md`
+`references/stack-assessment.md` · `engram.md` · `overlay.md` · `explain.md` · `multi-repo.md` · `security.md` · `sharing-and-refresh.md` · `blueprint-schema.md` · `ui-testing.md` · `database-and-scheduling.md`
 
 ## Limits (be candid with users)
 

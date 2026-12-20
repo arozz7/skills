@@ -22,6 +22,11 @@ export function digest(bp, { withSecurity = true, roots = [] } = {}) {
   }
   if (bp.meta?.security) L.push('## Security (summary)', '', `Grade **${bp.meta.security.grade}** (${bp.meta.security.score}/100): ${bp.meta.security.high} high, ${bp.meta.security.medium} medium, ${bp.meta.security.low} low. Run \`CB security <repo>\` for details.`, '');
   if (bp.meta?.coverage) L.push('## Measured coverage', '', `${bp.meta.coverage.files} file(s) from ${bp.meta.coverage.reports} report(s).`, '');
+  if (bp.communities && bp.communities.length) {
+    L.push('## Structure (communities and core abstractions)', '', ...bp.communities.slice(0, 8).map(c => `- **${c.name}** — ${c.size} files, cohesion ${c.cohesion}`), '');
+    if (bp.godNodes.length) L.push('Core abstractions (most connected): ' + bp.godNodes.slice(0, 6).map(g => '`' + g.id.replace(/^file:/, '') + '` (' + g.degree + ')').join(', '), '');
+    if (bp.surprising.length) L.push('Surprising connections:', ...bp.surprising.slice(0, 4).map(s => `- \`${s.from.replace(/^file:/, '')}\` → \`${s.to.replace(/^file:/, '')}\`: ${s.why}`), '');
+  }
   L.push('## Components', '');
   const comps = bp.nodes.filter(n => n.kind === 'comp');
   for (const c of comps.slice(0, 40)) {
