@@ -60,3 +60,7 @@ body.present #top,body.present #nav,body.present #status,body.present #legend,bo
 #toast{position:fixed;left:50%;bottom:48px;transform:translate(-50%,10px);background:var(--panel2);border:1px solid var(--line);padding:7px 14px;border-radius:9px;opacity:0;transition:.2s;z-index:50;pointer-events:none;max-width:70vw} #toast.on{opacity:1;transform:translate(-50%,0)}
 @media (max-width:900px){#nav{display:none}#stage,#status,#story{left:0}#searchBtn{min-width:120px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.nodata{color:var(--mut);font-size:12px;line-height:1.5;border:1px dashed var(--line,#2a3140);border-radius:7px;padding:8px 10px} .nodata code,.ehint code{background:var(--panel2);padding:1px 5px;border-radius:4px}
+.eicon{font-size:34px;opacity:.5;margin-bottom:4px} .ehint{font-size:12px} .ebtn{margin-top:6px}
+#side{overflow-x:hidden} #side li,#side td,#side h3,.sid{overflow-wrap:anywhere} #nav ::-webkit-scrollbar,#side::-webkit-scrollbar{width:10px} #navlist{scrollbar-color:#3a4254 transparent} body.empty #mini{display:none}

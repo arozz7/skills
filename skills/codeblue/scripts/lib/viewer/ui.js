@@ -180,6 +180,9 @@ addEventListener('keydown', e => {
 
 // ----- inspector -----
 function factRow(k, v) { return v == null || v === '' ? '' : '<tr><td>' + esc(k) + '</td><td>' + v + '</td></tr>'; }
+// Every inspector section is always shown. When it has no data it says why and how to get some, never a blank gap.
+function noData(title, why) { return '<div class="sect">' + title + '</div><div class="nodata">' + why + '</div>'; }
+function whyNoHistory() { const st = BP.meta.settings || {}; return st.noHistory ? 'History was skipped (<code>--no-history</code>). Re-scan without it.' : BP.meta.shallow ? 'Shallow clone: re-scan with <code>--deepen</code> to fetch history.' : 'No commits in the scan window touched this. Re-scan with a longer <code>--since</code>.'; }
 function openSide(n) {
   const side = $('side'); side.classList.add('open'); const f = n.facts || {};
   let html = '<div class="shead"><span class="chip" style="background:' + color(n) + '">' + esc((KIND[n.kind] || [0, n.kind])[1]) + '</span><button class="x" id="sx" title="close (Esc)">\u00d7</button></div><h3>' + esc(n.label) + '</h3><div class="sid" id="sid" title="click to copy">' + esc(n.id) + '</div>';
@@ -191,15 +194,19 @@ function openSide(n) {
     factRow('Tests', f.testStatus && f.testStatus !== 'test' ? { direct: '\u2713 tested' + (f.inlineTests ? ' (inline)' : ''), indirect: '! indirect only', untested: '\u2717 untested' }[f.testStatus] : ''),
     factRow('Measured coverage', f.coverage ? f.coverage.pct + '% (' + f.coverage.covered + '/' + f.coverage.total + ' lines)' : ''), factRow('Schema', n.schema), factRow('Command', n.command ? '<code>' + esc(n.command) + '</code>' : ''), factRow('Folder', n.folder),
     factRow('Layer', n.layer), factRow('Author', n.author), factRow('Date', n.date), factRow('Subject', n.subject)].join('');
-  if (rows) html += '<div class="sect">FACTS</div><table class="facts">' + rows + '</table>';
+  html += rows ? '<div class="sect">FACTS</div><table class="facts">' + rows + '</table>' : noData('FACTS', 'No measured facts for this ' + esc((KIND[n.kind] || [0, n.kind])[1].toLowerCase()) + '. Facts come from source files, git history and test analysis.');
+  if (n.kind === 'file' && !(f.testsDirect && f.testsDirect.length) && f.testStatus !== 'test') html += noData('TESTS', f.testStatus === 'indirect' ? 'No test targets this file directly; it is only reached indirectly through other code.' : 'No test found for this file (by naming, declared subject or calls from tests).');
   if (f.testsDirect && f.testsDirect.length) html += '<div class="sect">TESTS</div><ul>' + f.testsDirect.map(t => '<li data-goto="' + esc(t) + '">' + esc(short(relPath(byId(t) || { id: t }), 40)) + '</li>').join('') + '</ul>';
   const sec = ((BP.meta.security && BP.meta.security.top) || []).filter(t => n.kind === 'file' && n.id.endsWith('/' + t.file));
+  if (n.kind === 'file' && !sec.length) html += noData('SECURITY', BP.meta.security ? 'No security findings in this file.' : 'Security was not scanned. Run <code>CB security</code> or re-scan.');
   if (sec.length) html += '<div class="sect">SECURITY</div><ul>' + sec.map(t => '<li><span class="tag ' + (t.severity === 'high' ? 'red' : 'amber') + '">' + t.severity + '</span> ' + esc(t.what) + ' \u00b7 line ' + (t.line || '\u2013') + '</li>').join('') + '</ul>';
   if (n.columns && n.columns.length) html += '<div class="sect">COLUMNS</div><table class="facts">' + n.columns.map(c => '<tr><td>' + (c.pk ? '<b class="pk">PK</b> ' : '') + (c.fk ? '<b class="fk">FK</b> ' : '') + esc(c.name) + '</td><td>' + esc(c.type || '') + (c.fk ? ' \u2192 ' + esc(c.fk) : '') + '</td></tr>').join('') + '</table>';
   if (n.grants && n.grants.length) html += '<div class="sect">GRANTS</div><ul>' + n.grants.map(g => '<li>' + esc(g.priv) + ' \u2192 ' + esc(g.to) + '</li>').join('') + '</ul>';
   const kids = BP.nodes.filter(x => x.comp === n.id || x.file === n.id); if (kids.length && kids.length < 400) html += '<div class="sect">CONTAINS (' + kids.length + ')</div><ul>' + kids.slice(0, 30).map(k => '<li data-goto="' + esc(k.id) + '">' + esc(k.label) + '</li>').join('') + (kids.length > 30 ? '<li class="more">+' + (kids.length - 30) + ' more</li>' : '') + '</ul>';
   html += relationsHtml('USED BY', inE(n.id), e => e.from) + relationsHtml('DEPENDS ON', outE(n.id), e => e.to);
+  if (!relatedCount(n.id)) html += noData('RELATIONS', 'Nothing links to or from this ' + esc((KIND[n.kind] || [0, n.kind])[1].toLowerCase()) + ' in the scan. For flows the scan cannot see (DI, async, config), add a link in <code>overlay.json</code>.');
   const hist = BP.nodes.filter(s => s.kind === 'session' && inE(n.id).some(e => e.from === s.id && e.kind === 'touched')).sort((a, b) => String(b.date).localeCompare(a.date)).slice(0, 6);
+  if (!hist.length && ['file', 'comp', 'repo'].includes(n.kind)) html += noData('HISTORY', whyNoHistory());
   if (hist.length) html += '<div class="sect">HISTORY</div>' + hist.map(s => '<div class="hist" data-goto="' + esc(s.id) + '">' + (s.ai ? '\u{1F916} ' : '') + esc(s.date) + ' \u00b7 ' + esc(short(s.subject || '', 44)) + '</div>').join('');
   side.innerHTML = html;
   $('sx').onclick = () => { S.sel = null; applySel(); closeSide(); };
@@ -207,6 +214,7 @@ function openSide(n) {
   side.querySelectorAll('[data-goto]').forEach(a => a.onclick = () => navigateTo(a.dataset.goto));
   side.querySelectorAll('[data-a]').forEach(b => b.onclick = () => ({ drill: () => drill(n), trace: () => go({ view: 'trace', scope: n.id }), walk: () => startWalk(n.id), path: () => startPath(n.id) })[b.dataset.a]());
 }
+function relatedCount(id) { const skip = ['inside', 'in', 'touched']; return [...inE(id), ...outE(id)].filter(e => !skip.includes(e.kind)).length; }
 function relationsHtml(title, edges, pick) {
   const by = {}; edges.filter(e => byId(pick(e)) && !['inside', 'in', 'touched'].includes(e.kind)).forEach(e => (by[e.kind] = by[e.kind] || []).push(e));
   const keys = Object.keys(by); if (!keys.length) return '';

@@ -34,6 +34,19 @@ export async function runUiChecks({ page, bp, out, sample, grep }) {
       must(!r.err, 'script error'); if (!r.cards) gaps.push(`${k} ${n.label}: its natural view is empty`);
     });
   }
+  await check('no panel is ever blank: inspector sections and empty views explain themselves', async () => {
+    for (const k of ['repo', 'comp', 'file', 'sym', 'route', 'table', 'ext', 'pkg', 'session', 'job']) for (const n of bp.nodes.filter(x => x.kind === k).slice(0, 3)) {
+      await ev(`navigateTo(${JSON.stringify(n.id)})`);
+      const r = await ev("({ text: document.getElementById('side').innerText, bare: [...document.querySelectorAll('#side .sect')].filter(e => { const nx = e.nextElementSibling; return !nx || nx.classList.contains('sect'); }).length })");
+      must(r.text.trim().length > 40, `inspector for ${n.id} is blank`);
+      must(!r.bare, `inspector for ${n.id} has a heading with nothing under it`);
+    }
+    for (const v of views) {
+      await ev(`go({ view: ${JSON.stringify(v.type)}, scope: null, id: ${JSON.stringify(v.id)} }, { noHist: true })`);
+      const r = await ev("({ cards: modelSize(M), msg: document.getElementById('empty').style.display === 'block' ? document.getElementById('empty').innerText : '' })");
+      must(r.cards > 0 || r.msg.trim().length > 20, `view ${v.label} is blank with no explanation`);
+    }
+  });
   await check('search finds a known node', async () => {
     const target = (bp.nodes.find(n => n.kind === 'file') || bp.nodes[0]);
     await ev("openPalette()"); await ev(`document.getElementById('pq').value = ${JSON.stringify(String(target.label).slice(0, 10))}; renderPalette(document.getElementById('pq').value)`);

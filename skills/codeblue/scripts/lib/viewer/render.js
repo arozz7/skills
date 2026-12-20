@@ -94,7 +94,8 @@ function edgePath(a, b) {
 function draw() {
   svg.innerHTML = ''; EL = new Map(); EDGES = []; ADJ = new Map(); POS = new Map();
   const empty = document.getElementById('empty');
-  if (!M || M.empty || !M.layout) { empty.style.display = 'block'; empty.innerHTML = '<h3>' + esc((M && M.title) || 'Nothing to show') + '</h3><p>' + esc((M && M.empty) || 'No data for this view.') + '</p>'; setStatus(); drawMini(); return; }
+  if (!M || M.empty || !M.layout) { empty.style.display = 'block'; document.body.classList.add('empty'); const msg = (M && M.empty) || 'No data for this view.', flag = (msg.match(/--[a-z]+(?: <[^>]+>)?/) || [])[0];
+    empty.innerHTML = '<div class="eicon">\u2205</div><h3>' + esc((M && M.title) || S.view + ' view: nothing to show') + '</h3><p>' + esc(msg) + '</p>' + (flag ? '<p class="ehint">To fill it: <code>CB scan ... ' + esc(flag) + '</code></p>' : '') + '<p><button class="ebtn" onclick="go({ view: \'architecture\', scope: null })">Back to architecture</button></p>'; setStatus(); drawMini(); return; }
   empty.style.display = 'none';
   const defs = h('defs', {}, svg); VP = h('g', { id: 'vp' }, svg);
   const L = M.layout;
