@@ -61,6 +61,7 @@ $('filterBtn').onclick = e => {
   openMenu($('filterBtn'), [{ head: 'Layers' }, ...layers.map(l => ({ label: l, check: !S.hideLayer.has(l), keep: true, run: () => { S.hideLayer.has(l) ? S.hideLayer.delete(l) : S.hideLayer.add(l); renderView(); } })),
     { sep: 1 }, { head: 'Nodes' }, { label: 'Test files', check: !S.hideTests, keep: true, run: () => { S.hideTests = !S.hideTests; renderView(); } },
     { sep: 1 }, { head: 'Relations' }, ...kinds.map(k => ({ label: k, check: !S.hideEdge.has(k), keep: true, run: () => { S.hideEdge.has(k) ? S.hideEdge.delete(k) : S.hideEdge.add(k); renderView(); } })),
+    { sep: 1 }, { head: 'Links' }, { label: 'Animate links', check: S.anim, keep: true, run: () => { S.anim = !S.anim; try { localStorage.setItem('cb-anim', S.anim ? '1' : '0'); } catch (e) {} document.body.classList.toggle('noanim', !S.anim); setPulses(); } },
     { sep: 1 }, { label: 'Depth: ' + S.depth + ' (click to change)', keep: true, run: () => { S.depth = S.depth >= 5 ? 1 : S.depth + 1; renderView(); } }]);
 };
 $('exportBtn').onclick = e => { e.stopPropagation(); openMenu($('exportBtn'), [{ label: 'SVG', desc: 'vector, current view', run: () => exportSvg() }, { label: 'PNG', desc: 'image, current view', run: () => exportPng() }, { label: 'JSON', desc: 'nodes and edges in view', run: () => exportJson() }, { label: 'Video of a story', desc: 'WebM, or MP4 if the browser can', run: () => exportVideo() }, { label: 'Copy link', desc: 'deep link to this view', run: () => { navigator.clipboard && navigator.clipboard.writeText(location.href); toast('Link copied'); } }]); };
@@ -156,6 +157,7 @@ function showCtx(ev, n) {
     { label: 'Open in Module', run: () => open('module', { scope: (compOf(n) || {}).id || n.id }) }, { label: 'Open in Workflow', run: () => open('workflow') }, { label: 'Open in Sequence', run: () => open('sequence') },
     { label: 'Open in Waterfall', run: () => open('waterfall') }, { label: 'Open in Tests', run: () => open('tests', { scope: (compOf(n) || {}).id }) }, { label: 'Trace impact', run: () => open('trace') }, { sep: 1 },
     { label: 'Path from here\u2026', run: () => startPath(n.id) }, { label: 'Walk from here', run: () => startWalk(n.id) }, { sep: 1 },
+    BUILD ? { label: 'Add to story (step ' + (BUILD.story.steps.length + 1) + ')', run: () => addBuilderStep(n) } : { label: 'Start story here', run: () => startBuilder(null, n) }, ...(BUILD && BUILD.story.steps.length ? [{ label: 'Set as path end of step ' + BUILD.story.steps.length, run: () => setPathEnd(n) }] : []), { sep: 1 },
     { label: 'Copy id', run: () => { navigator.clipboard && navigator.clipboard.writeText(n.id); toast('Copied'); } }, { label: 'Copy as markdown', run: () => { navigator.clipboard && navigator.clipboard.writeText('**' + n.label + '** (`' + n.id + '`)' + (n.summary ? '\n' + n.summary : '')); toast('Copied'); } }];
   const a = { getBoundingClientRect: () => ({ left: ev.clientX, bottom: ev.clientY, top: ev.clientY }) }; openMenu(a, items);
 }
@@ -204,7 +206,7 @@ function openSide(n) {
   const side = $('side'); side.classList.add('open'); const f = n.facts || {};
   let html = '<div class="shead"><span class="chip" style="background:' + color(n) + '">' + esc((KIND[n.kind] || [0, n.kind])[1]) + '</span><button class="x" id="sx" title="close (Esc)">\u00d7</button></div><h3>' + esc(n.label) + '</h3><div class="sid" id="sid" title="click to copy">' + esc(n.id) + '</div>';
   if (n.summary) html += '<div class="sum">' + esc(n.summary) + '</div>';
-  html += '<div class="btnrow"><button data-a="drill">Open in diagram</button><button data-a="trace">Trace</button><button data-a="walk">Walk</button><button data-a="path">Path\u2026</button></div>';
+  html += '<div class="btnrow"><button data-a="drill">Open in diagram</button><button data-a="trace">Trace</button><button data-a="walk">Walk</button><button data-a="path">Path\u2026</button><button data-a="story">+ Story</button></div>';
   if (n.kind === 'repo') html += stackPanel(n);
   const rows = [factRow('Lines', f.lines), factRow('Symbols', f.symbols), factRow('Used by / depends on', f.fanIn != null ? f.fanIn + ' / ' + f.fanOut : ''), factRow('Complexity', f.complexity),
     factRow('Commits', f.commits ? f.commits + ' \u00b7 last ' + ago(f.lastTouched) : ''), factRow('AI-assisted', f.commits ? f.aiShare + '%' : ''), factRow('Hotspot score', f.hotspot || ''),
@@ -229,7 +231,7 @@ function openSide(n) {
   $('sx').onclick = () => { S.sel = null; applySel(); closeSide(); };
   $('sid').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(n.id); toast('Id copied'); };
   side.querySelectorAll('[data-goto]').forEach(a => a.onclick = () => navigateTo(a.dataset.goto));
-  side.querySelectorAll('[data-a]').forEach(b => b.onclick = () => ({ drill: () => drill(n), trace: () => go({ view: 'trace', scope: n.id }), walk: () => startWalk(n.id), path: () => startPath(n.id) })[b.dataset.a]());
+  side.querySelectorAll('[data-a]').forEach(b => b.onclick = () => ({ drill: () => drill(n), trace: () => go({ view: 'trace', scope: n.id }), walk: () => startWalk(n.id), path: () => startPath(n.id), story: () => (BUILD ? addBuilderStep(n) : startBuilder(null, n)) })[b.dataset.a]());
 }
 function relatedCount(id) { const skip = ['inside', 'in', 'touched']; return [...inE(id), ...outE(id)].filter(e => !skip.includes(e.kind)).length; }
 function relationsHtml(title, edges, pick) {

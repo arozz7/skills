@@ -2,18 +2,19 @@
 let BUILD = null;  // { story, edit } while building, else null
 const slugify = s => String(s || 'story').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'story';
 
-function startBuilder(existing) {
+function startBuilder(existing, first) {
   if (story) endStory();
   BUILD = existing ? { story: JSON.parse(JSON.stringify(existing)), edit: true } : { story: { id: '', title: 'My story', steps: [] }, edit: false };
   document.body.classList.add('building'); drawBuilder();
-  toast(existing ? 'Editing story' : 'Select a card, then press "Add step"');
+  if (first) addBuilderStep(first); else toast(existing ? 'Editing story' : 'Select a card, then press "Add step"');
 }
 function stopBuilder() { BUILD = null; document.body.classList.remove('building'); $('builder').classList.remove('on'); }
 
-function addBuilderStep() {
-  const n = S.sel && byId(S.sel); if (!n) { toast('Select a card first'); return; }
+function addBuilderStep(card) {
+  const n = card || (S.sel && byId(S.sel)); if (!n) { toast('Select a card first'); return; }
   BUILD.story.steps.push({ node: n.id, text: n.summary || 'About **' + n.label + '**.' }); drawBuilder(); toast('Step ' + BUILD.story.steps.length + ' added');
 }
+function setPathEnd(n) { const s = BUILD.story.steps[BUILD.story.steps.length - 1]; if (!s || s.node === n.id) { toast('Pick a different card as the path end'); return; } s.to = n.id; drawBuilder(); toast('Path end set'); }
 function moveStep(i, d) { const s = BUILD.story.steps, j = i + d; if (j < 0 || j >= s.length) return; [s[i], s[j]] = [s[j], s[i]]; drawBuilder(); }
 
 function drawBuilder() {
@@ -28,7 +29,7 @@ function drawBuilder() {
       '<textarea rows="3" aria-label="Step ' + (i + 1) + ' text">' + esc(s.text || '') + '</textarea></div>'; }).join('') +
     '<div class="btnrow"><button id="bPrev">Preview</button><button id="bSave" class="primary">Save</button><button id="bCancel">Cancel</button></div>' +
     '<small>Text supports **bold** and `code`. Saved to overlay.json under <code>CB serve</code>, otherwise downloaded.</small>';
-  $('bx').onclick = $('bCancel').onclick = stopBuilder; $('bAdd').onclick = addBuilderStep;
+  $('bx').onclick = $('bCancel').onclick = stopBuilder; $('bAdd').onclick = () => addBuilderStep();
   $('bTitle').oninput = e => { st.title = e.target.value; };
   b.querySelectorAll('.bstep').forEach(row => {
     const i = +row.dataset.i, s = st.steps[i];
@@ -54,3 +55,4 @@ function saveBuilder() {
   const s = builtStory(); BP.overlay.stories = BP.overlay.stories.filter(x => x.id !== s.id).concat(s); buildNav();
   saveStory(s); stopBuilder();
 }
+document.body.classList.toggle('noanim', !S.anim); // saved "Animate links" choice

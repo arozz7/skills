@@ -45,7 +45,12 @@ function viewList() {
 }
 
 // ----- state -----
-const S = { view: 'architecture', scope: null, to: null, id: null, sel: null, overlay: 'none', hideEdge: new Set(), hideLayer: new Set(), hideTests: false, depth: 3, dir: 'both', extra: 0 };
+const S = { view: 'architecture', scope: null, to: null, id: null, sel: null, overlay: 'none', hideEdge: new Set(), hideLayer: new Set(), hideTests: false, depth: 3, dir: 'both', extra: 0, anim: savedAnim() };
+// Saved "Animate links" choice; defaults to off when the OS asks for reduced motion. Safe without a DOM (tests).
+function savedAnim() {
+  try { const v = localStorage.getItem('cb-anim'); if (v != null) return v === '1'; } catch (e) { /* no storage */ }
+  return !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
 const HIST = [];
 function hashOf() {
   const p = new URLSearchParams();

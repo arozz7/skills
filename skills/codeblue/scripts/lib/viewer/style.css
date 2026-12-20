@@ -85,3 +85,6 @@ body.empty #zoomctl{display:none}
 .bstep{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:8px 0;background:var(--panel2)} .bhead{display:flex;align-items:center;gap:6px} .bhead>span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bctl{display:flex;gap:2px} .bctl button{padding:1px 6px;font-size:11px} #builder .primary{background:var(--acc);color:#fff;border-color:var(--acc)} #builder a{cursor:pointer;color:var(--acc)}
 body.building #stage{right:330px}
+
+.link{stroke-linecap:round} .link.hi{filter:drop-shadow(0 0 3px currentColor)} .pulse{pointer-events:none;filter:drop-shadow(0 0 3px #fff)}
+body.noanim .link.hi{animation:none;stroke-dasharray:none} body.noanim .pulse{display:none}

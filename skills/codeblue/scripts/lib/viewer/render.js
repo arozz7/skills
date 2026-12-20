@@ -13,8 +13,8 @@ function h(tag, attrs, parent, text) {
 }
 const marker = (defs, kind) => {
   const id = 'ah-' + kind; if (defs.querySelector('#' + id)) return id;
-  const m = h('marker', { id, markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: 'auto', markerUnits: 'userSpaceOnUse' }, defs);
-  h('path', { d: 'M0,0 L8,4 L0,8 z', fill: EDGE[kind] || '#5d6b88' }, m); return id;
+  const m = h('marker', { id, markerWidth: 11, markerHeight: 11, refX: 9.5, refY: 5, orient: 'auto', markerUnits: 'userSpaceOnUse' }, defs);
+  h('path', { d: 'M0,.8 L10.5,5 L0,9.2 L2.8,5 z', fill: EDGE[kind] || '#5d6b88', stroke: 'none' }, m); return id; // swept arrowhead
 };
 
 // ----- overlays: an extra ring/bar on cards -----
@@ -131,7 +131,7 @@ function draw() {
     for (const e of M.edges) {
       const a = POS.get(e.from), b = POS.get(e.to); if (!a || !b) continue;
       const w = 1 + 2 * Math.sqrt((e.count || 1) / maxC), col = EDGE[e.kind] || '#5d6b88';
-      const p = h('path', { class: 'link', d: edgePath(a, b, e._p && e._p.a, e._p && e._p.b), stroke: col, 'stroke-width': w.toFixed(1), fill: 'none', 'marker-end': 'url(#' + marker(defs, e.kind in EDGE ? e.kind : 'uses') + ')' }, eg);
+      const p = h('path', { class: 'link', style: 'color:' + col, d: edgePath(a, b, e._p && e._p.a, e._p && e._p.b), stroke: col, 'stroke-width': w.toFixed(1), fill: 'none', 'marker-end': 'url(#' + marker(defs, e.kind in EDGE ? e.kind : 'uses') + ')' }, eg);
       h('title', {}, p, e.kind + (e.count > 1 ? ' \u00d7' + e.count : '') + (e.inferred ? ' (inferred)' : '') + '\n' + e.from + ' \u2192 ' + e.to);
       if (e.inferred) p.setAttribute('stroke-dasharray', '5 3');
       EDGES.push({ e, el: p });
@@ -152,15 +152,25 @@ function wire(g, n) {
   g.addEventListener('keydown', ev => { if (ev.key === 'Enter') onCard(n); });
 }
 
+// Small dots travel along highlighted links (direction of the dependency). Off when S.anim is false.
+function setPulses() {
+  svg.querySelectorAll('.pulse').forEach(x => x.remove());
+  if (!S.anim) return;
+  EDGES.filter(x => x.el.classList.contains('hi')).slice(0, 30).forEach((x, i) => {
+    const c = h('circle', { class: 'pulse', r: 3.2, fill: EDGE[x.e.kind] || '#e0af68' }, x.el.parentNode);
+    h('animateMotion', { dur: (1.6 + (i % 5) * .25) + 's', repeatCount: 'indefinite', path: x.el.getAttribute('d'), begin: (i % 4) * .3 + 's' }, c);
+  });
+}
 function highlight(id, set) {
   const nb = set || new Set([id, ...(ADJ.get(id) || [])]);
   EL.forEach((g, k) => g.classList.toggle('dim', !nb.has(k)));
   EDGES.forEach(x => { const on = set ? set.has(x.e.from) && set.has(x.e.to) : x.e.from === id || x.e.to === id; x.el.classList.toggle('hi', on); x.el.classList.toggle('dim', !on); });
+  setPulses();
 }
 function applySel() {
   EL.forEach(g => g.classList.remove('sel'));
   if (S.sel && EL.has(S.sel)) { EL.get(S.sel).classList.add('sel'); highlight(S.sel); }
-  else { EL.forEach(g => g.classList.remove('dim')); EDGES.forEach(x => { x.el.classList.remove('hi', 'dim'); }); }
+  else { EL.forEach(g => g.classList.remove('dim')); EDGES.forEach(x => { x.el.classList.remove('hi', 'dim'); }); setPulses(); }
 }
 
 // ----- sequence & waterfall -----

@@ -130,3 +130,23 @@ test('story builder: add steps, reorder, save and replay (real browser)', { skip
   assert.deepEqual(res.order, [true, false], 'step order after moving');
   assert.ok(res.saved && res.closed && res.playing, JSON.stringify(res));
 });
+
+test('start story from a card, path end, and the link animation toggle (real browser)', { skip: browser && cdpAvailable() ? false : 'needs Chrome/Edge and Node 22+' }, async () => {
+  const { withPage } = await import('../scripts/lib/cdp.mjs');
+  let res;
+  await withPage(browser, 'file:///' + path.join(out, '.codeblue', 'index.html').replace(/\\/g, '/'), async p => {
+    await p.waitFor("document.body.dataset.ready==='1'");
+    res = JSON.parse(await p.evaluate(`(() => {
+      const r = {}, files = BP.nodes.filter(n => n.kind === 'file');
+      startBuilder(null, files[0]); r.first = BUILD.story.steps.length === 1 && BUILD.story.steps[0].node === files[0].id;
+      addBuilderStep(files[1]); setPathEnd(files[0]); r.two = BUILD.story.steps.length === 2; r.pathEnd = BUILD.story.steps[1].to === files[0].id;
+      stopBuilder();
+      const hub = files.sort((a, b) => degree(b.id) - degree(a.id))[0]; S.anim = true; go({ view: 'trace', scope: hub.id }); highlight(hub.id);
+      r.pulsesOn = document.querySelectorAll('.pulse').length > 0;
+      S.anim = false; highlight(hub.id); r.pulsesOff = document.querySelectorAll('.pulse').length === 0;
+      r.menu = typeof showCtx === 'function';
+      return JSON.stringify(r);
+    })()`));
+  }, { width: 1400, height: 900 });
+  assert.ok(res.first && res.two && res.pathEnd && res.pulsesOn && res.pulsesOff, JSON.stringify(res));
+});

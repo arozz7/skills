@@ -76,3 +76,8 @@ Not implemented (listed under "Planned" in SKILL.md): call-edge parsing for Go/R
 - Trace impact now works for every node kind: components and repositories follow their rolled-up links (`reachOver`), a route traces through its handling file, a session opens its Changes view; an isolated node explains why nothing was found.
 - Changes view: AI badge on every changed file with AI commits, purple ring for AI-heavy files, summary line in the status bar (commit-trailer based).
 - Story builder: new viewer part `lib/viewer/storybuilder.js` (`JS_PARTS` + `shell.html` `#builder` + CSS). Stories ▸ New story / Edit; add steps from the selected card, reorder, path-to, preview, save via the existing `/story` endpoint or a download. `saveStory(story)` now takes an optional story. Test: `story builder` in `tests/viewer.test.mjs` (46 tests pass).
+
+## Phase 3e — story shortcuts, link polish
+- Right-click a card: Start story here / Add to story / Set as path end; inspector gets a + Story button (`startBuilder(existing, first)`, `addBuilderStep(card)`, `setPathEnd`).
+- Links: swept arrowheads, glow on the selected card's links, travelling dots (`setPulses`), round caps. Filter ▸ Links ▸ Animate links toggle (`S.anim`, saved in localStorage, respects reduced-motion; `core.js` stays DOM-free via `savedAnim()`).
+- Tests: 47 pass (new: story from a card, path end, pulses on/off).
