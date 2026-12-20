@@ -45,7 +45,7 @@ function viewList() {
 }
 
 // ----- state -----
-const S = { view: 'architecture', scope: null, to: null, id: null, sel: null, overlay: 'none', hideEdge: new Set(), hideLayer: new Set(), hideTests: false, depth: 3, dir: 'both' };
+const S = { view: 'architecture', scope: null, to: null, id: null, sel: null, overlay: 'none', hideEdge: new Set(), hideLayer: new Set(), hideTests: false, depth: 3, dir: 'both', extra: 0 };
 const HIST = [];
 function hashOf() {
   const p = new URLSearchParams();

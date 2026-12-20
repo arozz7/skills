@@ -2,8 +2,12 @@
 const MAX_NODES = 260;
 const isTest = n => n.facts && n.facts.testStatus === 'test';
 const edgesAmong = (set, kinds) => BP.edges.filter(e => set.has(e.from) && set.has(e.to) && (!kinds || kinds.has(e.kind)));
+// Busiest nodes first. Big views start small so labels stay readable; the status bar offers "show more" (S.extra).
+let CUT = 0;
 function capNodes(nodes, k = MAX_NODES) {
+  k = Math.min(k, 60) + S.extra;
   if (nodes.length <= k) return { nodes, cut: 0 };
+  CUT = Math.max(CUT, nodes.length - k);
   const keep = nodes.slice().sort((a, b) => degree(b.id) - degree(a.id)).slice(0, k);
   return { nodes: keep, cut: nodes.length - k };
 }
@@ -157,7 +161,7 @@ function workflowModel(scope) {
   let nodes = [...levels.keys()].map(byId).filter(n => n && n.kind !== 'pkg' && n.kind !== 'comp' && n.kind !== 'repo');
   const c = capNodes(nodes, 120); nodes = c.nodes; const set = new Set(nodes.map(n => n.id));
   edges = edgesAmong(set, kinds);
-  return { kind: 'cards', layout: layeredLayout(nodes, edges), edges, title: scope ? 'Workflow from ' + scope.label : 'Entry points and what they reach', note: c.cut ? 'Trimmed to the 120 busiest nodes.' : '' };
+  return { kind: 'cards', layout: layeredLayout(nodes, edges), edges, title: scope ? 'Workflow from ' + scope.label : 'Entry points and what they reach', note: c.cut ? 'Showing the busiest ' + nodes.length + ' of ' + (nodes.length + c.cut) + '.' : '' };
 }
 
 function sequenceModel(scope) {
@@ -221,10 +225,11 @@ function testsModel(scope) {
   let files = BP.nodes.filter(n => n.kind === 'file' && n.facts && n.facts.testStatus !== 'test');
   if (scope && scope.kind === 'comp') files = files.filter(f => f.comp === scope.id); else if (scope && scope.kind === 'repo') files = files.filter(f => repoOf(f) === scope.label);
   const cnt = { direct: 0, indirect: 0, untested: 0 }; files.forEach(f => cnt[f.facts.testStatus]++);
-  const c = capNodes(files, 400); const by = {}; c.nodes.forEach(f => { const k = (byId(f.comp) || {}).label || '.'; (by[k] = by[k] || []).push(f); });
-  const groups = Object.keys(by).sort((a, b) => by[b].length - by[a].length).map(k => ({ label: k, nodes: by[k] }));
   const measured = BP.meta.coverage ? ' Measured coverage from ' + BP.meta.coverage.reports + ' report(s).' : ' Estimated from naming and call edges; no coverage report found.';
-  return { kind: 'cards', layout: gridLayout(groups, { w: 150, h: 44 }, 7), edges: [], title: 'Test coverage', note: cnt.direct + ' tested \u00b7 ' + cnt.indirect + ' indirect \u00b7 ' + cnt.untested + ' untested.' + measured, small: true };
+  const note = cnt.direct + ' tested \u00b7 ' + cnt.indirect + ' indirect \u00b7 ' + cnt.untested + ' untested.' + measured;
+  if (!files.length) return { empty: 'No source files to assess in this scope.' };
+  const rows = files.map(f => ({ n: f, status: f.facts.testStatus, lines: f.facts.lines || 0, used: f.facts.fanIn || 0, cov: f.facts.coverage ? f.facts.coverage.pct : null, comp: (byId(f.comp) || {}).label || '.', hot: f.facts.hotspot || 0 }));
+  return { kind: 'table', rows, cnt, title: 'Test coverage', note, edges: [], tableCols: [['status', 'Status'], ['n', 'File'], ['comp', 'Component'], ['lines', 'Lines'], ['used', 'Used by'], ['cov', 'Coverage'], ['hot', 'Hotspot']] };
 }
 
 function traceModel(scope) {

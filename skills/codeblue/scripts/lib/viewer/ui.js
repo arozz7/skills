@@ -8,11 +8,12 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add
 // ----- navigation -----
 function go(spec, opts = {}) {
   if (!opts.noHist) HIST.push({ view: S.view, scope: S.scope, to: S.to, id: S.id, sel: S.sel });
+  S.extra = 0;
   Object.assign(S, { view: spec.view, scope: spec.scope === undefined ? null : spec.scope, to: spec.to || null, id: spec.id || null, sel: spec.sel === undefined ? null : spec.sel });
   location.hash = hashOf(); renderView(); if (S.sel) { const n = byId(S.sel); if (n) { openSide(n); centerOn(S.sel, Math.max(T.k, .7)); } } else closeSide();
 }
 function back() { const p = HIST.pop(); if (!p) { toast('Nothing to go back to'); return; } go(p, { noHist: true }); }
-function renderView() { M = viewModel(); draw(); fit(false); syncChrome(); }
+function renderView() { CUT = 0; M = viewModel(); if (M) M.cut = CUT; draw(); fit(false); syncChrome(); }
 function drill(n) { const s = naturalView(n); go({ ...s, sel: s.view === 'module' && n.kind !== 'comp' ? n.id : null }); }
 function navigateTo(id) {
   const n = byId(id); if (!n) return;
@@ -63,7 +64,7 @@ $('filterBtn').onclick = e => {
     { sep: 1 }, { label: 'Depth: ' + S.depth + ' (click to change)', keep: true, run: () => { S.depth = S.depth >= 5 ? 1 : S.depth + 1; renderView(); } }]);
 };
 $('exportBtn').onclick = e => { e.stopPropagation(); openMenu($('exportBtn'), [{ label: 'SVG', desc: 'vector, current view', run: () => exportSvg() }, { label: 'PNG', desc: 'image, current view', run: () => exportPng() }, { label: 'JSON', desc: 'nodes and edges in view', run: () => exportJson() }, { label: 'Video of a story', desc: 'WebM, or MP4 if the browser can', run: () => exportVideo() }, { label: 'Copy link', desc: 'deep link to this view', run: () => { navigator.clipboard && navigator.clipboard.writeText(location.href); toast('Link copied'); } }]); };
-$('fitBtn').onclick = () => fit(); $('zoomIn').onclick = () => zoomAt(1.3); $('zoomOut').onclick = () => zoomAt(1 / 1.3);
+$('fitBtn').onclick = () => fit(true, true); $('more').onclick = () => { S.extra += 60; renderView(); }; $('zoomIn').onclick = () => zoomAt(1.3); $('zoomOut').onclick = () => zoomAt(1 / 1.3);
 $('backBtn').onclick = back; $('helpBtn').onclick = () => $('help').classList.toggle('on');
 $('themeBtn').onclick = toggleTheme;
 $('searchBtn').onclick = openPalette;
@@ -82,8 +83,9 @@ function setStatus() {
   $('crumbs').innerHTML = crumbs();
   $('crumbs').querySelectorAll('[data-go]').forEach(a => a.onclick = () => navigateTo(a.dataset.go));
   const shown = modelSize(M);
-  $('counts').textContent = M && M.layout ? shown + (M.kind === 'sequence' ? ' participants' : M.kind === 'waterfall' ? ' calls' : ' cards') + ' \u00b7 ' + (M.edges || []).length + ' links' + (M.note ? ' \u00b7 ' + M.note : '') : '';
+  $('counts').textContent = M && M.kind === 'table' ? shown + ' files \u00b7 ' + M.note : M && M.layout ? shown + (M.kind === 'sequence' ? ' participants' : M.kind === 'waterfall' ? ' calls' : ' cards') + ' \u00b7 ' + (M.edges || []).length + ' links' + (M.note ? ' \u00b7 ' + M.note : '') : '';
   $('title').textContent = (M && M.title) || '';
+  const more = $('more'); more.style.display = M && M.cut ? 'inline-block' : 'none'; if (M && M.cut) more.textContent = 'Show ' + Math.min(M.cut, 60) + ' more (' + M.cut + ' hidden)';
 }
 function renderLegend() {
   const lg = $('legend'); if (!M || !M.layout) { lg.innerHTML = ''; return; }
@@ -169,7 +171,7 @@ addEventListener('keydown', e => {
   if (typing) return;
   if (e.key === '/' || e.key === 'f') { e.preventDefault(); openPalette(); }
   else if (e.key === '?') $('help').classList.toggle('on');
-  else if (e.key === '0') fit(); else if (e.key === '+' || e.key === '=') zoomAt(1.25); else if (e.key === '-') zoomAt(0.8);
+  else if (e.key === '0') fit(true, true); else if (e.key === '+' || e.key === '=') zoomAt(1.25); else if (e.key === '-') zoomAt(0.8);
   else if (e.key === 't') toggleTheme();
   else if (e.key === 'w') (walkMode ? stopWalk() : startWalk(S.sel));
   else if (e.key === 'p') startPath(S.sel);
@@ -183,6 +185,21 @@ function factRow(k, v) { return v == null || v === '' ? '' : '<tr><td>' + esc(k)
 // Every inspector section is always shown. When it has no data it says why and how to get some, never a blank gap.
 function noData(title, why) { return '<div class="sect">' + title + '</div><div class="nodata">' + why + '</div>'; }
 function whyNoHistory() { const st = BP.meta.settings || {}; return st.noHistory ? 'History was skipped (<code>--no-history</code>). Re-scan without it.' : BP.meta.shallow ? 'Shallow clone: re-scan with <code>--deepen</code> to fetch history.' : 'No commits in the scan window touched this. Re-scan with a longer <code>--since</code>.'; }
+let SIDE_TAB = 'Overview';
+const TAB_OF = { 'USED BY': 'Relations', 'DEPENDS ON': 'Relations', RELATIONS: 'Relations', TESTS: 'Quality', SECURITY: 'Quality', HISTORY: 'History' };
+// Splits the inspector into tabs after the button row: Overview, Relations, Quality (tests + security), History.
+function tabify(side) {
+  const row = side.querySelector('.btnrow'); if (!row) return;
+  const tabs = { Overview: [], Relations: [], Quality: [], History: [] }; let cur = 'Overview';
+  [...side.children].slice([...side.children].indexOf(row) + 1).forEach(el => { if (el.classList.contains('sect')) cur = TAB_OF[el.textContent.replace(/ \u00b7.*| \(.*/, '').trim()] || (cur === 'Overview' ? 'Overview' : 'Overview'); tabs[cur].push(el); });
+  const names = Object.keys(tabs).filter(k => tabs[k].length); if (names.length < 2) return;
+  const real = k => tabs[k].some(e => !e.classList.contains('sect') && !e.classList.contains('nodata'));
+  if (!names.includes(SIDE_TAB)) SIDE_TAB = 'Overview';
+  const bar = document.createElement('div'); bar.className = 'tabs'; bar.setAttribute('role', 'tablist');
+  const show = k => { SIDE_TAB = k; names.forEach(m => tabs[m].forEach(e => { e.style.display = m === k ? '' : 'none'; })); bar.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.t === k); b.setAttribute('aria-selected', b.dataset.t === k); }); };
+  names.forEach(k => { const b = document.createElement('button'); b.dataset.t = k; b.setAttribute('role', 'tab'); b.textContent = k; if (!real(k)) b.classList.add('quiet'); b.title = real(k) ? k : k + ': no data'; b.onclick = () => show(k); bar.appendChild(b); });
+  row.after(bar); show(SIDE_TAB);
+}
 function openSide(n) {
   const side = $('side'); side.classList.add('open'); const f = n.facts || {};
   let html = '<div class="shead"><span class="chip" style="background:' + color(n) + '">' + esc((KIND[n.kind] || [0, n.kind])[1]) + '</span><button class="x" id="sx" title="close (Esc)">\u00d7</button></div><h3>' + esc(n.label) + '</h3><div class="sid" id="sid" title="click to copy">' + esc(n.id) + '</div>';
@@ -194,7 +211,7 @@ function openSide(n) {
     factRow('Tests', f.testStatus && f.testStatus !== 'test' ? { direct: '\u2713 tested' + (f.inlineTests ? ' (inline)' : ''), indirect: '! indirect only', untested: '\u2717 untested' }[f.testStatus] : ''),
     factRow('Measured coverage', f.coverage ? f.coverage.pct + '% (' + f.coverage.covered + '/' + f.coverage.total + ' lines)' : ''), factRow('Schema', n.schema), factRow('Command', n.command ? '<code>' + esc(n.command) + '</code>' : ''), factRow('Folder', n.folder),
     factRow('Layer', n.layer), factRow('Author', n.author), factRow('Date', n.date), factRow('Subject', n.subject)].join('');
-  html += rows ? '<div class="sect">FACTS</div><table class="facts">' + rows + '</table>' : noData('FACTS', 'No measured facts for this ' + esc((KIND[n.kind] || [0, n.kind])[1].toLowerCase()) + '. Facts come from source files, git history and test analysis.');
+  html += rows ? '<div class="sect">FACTS</div><table class="facts">' + rows + '</table>' : !['file', 'comp', 'repo', 'sym'].includes(n.kind) ? '' : noData('FACTS', 'No measured facts for this ' + esc((KIND[n.kind] || [0, n.kind])[1].toLowerCase()) + '. Facts come from source files, git history and test analysis.');
   if (n.kind === 'file' && !(f.testsDirect && f.testsDirect.length) && f.testStatus !== 'test') html += noData('TESTS', f.testStatus === 'indirect' ? 'No test targets this file directly; it is only reached indirectly through other code.' : 'No test found for this file (by naming, declared subject or calls from tests).');
   if (f.testsDirect && f.testsDirect.length) html += '<div class="sect">TESTS</div><ul>' + f.testsDirect.map(t => '<li data-goto="' + esc(t) + '">' + esc(short(relPath(byId(t) || { id: t }), 40)) + '</li>').join('') + '</ul>';
   const sec = ((BP.meta.security && BP.meta.security.top) || []).filter(t => n.kind === 'file' && n.id.endsWith('/' + t.file));
@@ -208,7 +225,7 @@ function openSide(n) {
   const hist = BP.nodes.filter(s => s.kind === 'session' && inE(n.id).some(e => e.from === s.id && e.kind === 'touched')).sort((a, b) => String(b.date).localeCompare(a.date)).slice(0, 6);
   if (!hist.length && ['file', 'comp', 'repo'].includes(n.kind)) html += noData('HISTORY', whyNoHistory());
   if (hist.length) html += '<div class="sect">HISTORY</div>' + hist.map(s => '<div class="hist" data-goto="' + esc(s.id) + '">' + (s.ai ? '\u{1F916} ' : '') + esc(s.date) + ' \u00b7 ' + esc(short(s.subject || '', 44)) + '</div>').join('');
-  side.innerHTML = html;
+  side.innerHTML = html; tabify(side);
   $('sx').onclick = () => { S.sel = null; applySel(); closeSide(); };
   $('sid').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(n.id); toast('Id copied'); };
   side.querySelectorAll('[data-goto]').forEach(a => a.onclick = () => navigateTo(a.dataset.goto));

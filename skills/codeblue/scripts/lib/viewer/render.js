@@ -92,7 +92,9 @@ function edgePath(a, b) {
 }
 
 function draw() {
-  svg.innerHTML = ''; EL = new Map(); EDGES = []; ADJ = new Map(); POS = new Map();
+  svg.innerHTML = ''; EL = new Map(); EDGES = []; ADJ = new Map(); POS = new Map(); VP = null;
+  const tbl = document.getElementById('tbl'); tbl.style.display = 'none'; svg.style.visibility = 'visible';
+  if (M && M.kind === 'table') { svg.style.visibility = 'hidden'; document.getElementById('empty').style.display = 'none'; document.body.classList.add('empty'); drawTable(tbl); setStatus(); return; }
   const empty = document.getElementById('empty');
   if (!M || M.empty || !M.layout) { empty.style.display = 'block'; document.body.classList.add('empty'); const msg = (M && M.empty) || 'No data for this view.', flag = (msg.match(/--[a-z]+(?: <[^>]+>)?/) || [])[0];
     empty.innerHTML = '<div class="eicon">\u2205</div><h3>' + esc((M && M.title) || S.view + ' view: nothing to show') + '</h3><p>' + esc(msg) + '</p>' + (flag ? '<p class="ehint">To fill it: <code>CB scan ... ' + esc(flag) + '</code></p>' : '') + '<p><button class="ebtn" onclick="go({ view: \'architecture\', scope: null })">Back to architecture</button></p>'; setStatus(); drawMini(); return; }
@@ -180,10 +182,18 @@ function applyT() {
   document.getElementById('zoomPct').textContent = Math.round(T.k * 100) + '%';
   drawMini();
 }
-function fit(animate = true) {
+// fit(animate, all): by default a big diagram opens at a readable zoom (>= READABLE) on its start or the selection;
+// the Fit button / key 0 (all = true) shows everything.
+const READABLE = 0.55;
+function fit(animate = true, all = false) {
   if (!M || !M.layout || !VP) return;
   const r = svg.getBoundingClientRect(), t = fitTransform(M.layout.width, M.layout.height, r.width, r.height);
   fitK = t.k; Object.assign(T, t);
+  if (!all && t.k < READABLE * 0.85 && modelSize(M) > 25) {
+    const p = S.sel && POS.get(S.sel), cx = p ? p.x + p.w / 2 : Math.min(M.layout.width, r.width / READABLE) / 2, cy = p ? p.y + p.h / 2 : Math.min(M.layout.height, r.height / READABLE) / 2;
+    T.k = READABLE; T.x = r.width / 2 - cx * READABLE; T.y = r.height / 2 - cy * READABLE; if (!p) { T.x = 40; T.y = 40; }
+    if (!fit.told) { fit.told = true; toast('Zoomed to a readable size. Press 0 or Fit to see everything.'); }
+  }
   if (animate) { VP.style.transition = 'transform .28s ease'; setTimeout(() => VP && (VP.style.transition = ''), 320); }
   applyT();
 }

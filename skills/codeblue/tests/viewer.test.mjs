@@ -37,7 +37,7 @@ test('every view builds a model without throwing, and overlapping cards never ha
   for (const v of viewList()) {
     Object.assign(S, { view: v.type, scope: null, to: null, id: v.id || null });
     const m = viewModel();
-    assert.ok(m && (m.layout || m.empty), `view ${v.type} returned nothing`);
+    assert.ok(m && (m.layout || m.rows || m.empty), `view ${v.type} returned nothing`);
     if (!m.layout) continue;
     const items = m.layout.items;
     for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
